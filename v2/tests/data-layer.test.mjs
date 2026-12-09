@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createEmptyData, migrateLegacyData, normalizeData } from "../data/schema.js";
 import { createBackup, parseBackup, serializeBackup } from "../data/backup.js";
 import { fromFirestoreCollections, toFirestoreCollections } from "../data/firestore-mapping.js";
+import { loadLocalData, saveLocalData } from "../data/local-store.js";
 
 test("empty data has a stable schema version and all required collections", () => {
   const data = createEmptyData();
@@ -61,7 +62,7 @@ test("Firestore mapping separates installment plans and never sends slip images"
       { id: "r1", title: "Internet" },
       { id: "i1", type: "installment", totalMonths: 3 }
     ],
-    cardPayments: [{ id: "p1", slipImageDataUrl: "data:image/jpeg;base64,abc" }],
+    cardPayments: [{ id: "p1", slipImageDataUrl: "data:image/jpeg;base64,abc", attachment: { preview: "blob:temporary" } }],
     transferPayments: [{ id: "p2", slipImageDataUrl: "data:image/jpeg;base64,def" }],
     categories: ["บ้าน"]
   });
@@ -133,4 +134,28 @@ test("temporary slip processing releases the image when OCR throws", async () =>
     /OCR failed/
   );
   assert.deepEqual(revoked, ["blob:temporary"]);
+});
+
+
+test("local storage never writes temporary image payloads and scrubs legacy local copies", () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: key => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+    removeItem: key => store.delete(key)
+  };
+  saveLocalData("uid-a", {
+    entries: [{ id: "e1", amount: 50 }],
+    cardPayments: [{ id: "p1", slipImageDataUrl: "data:image/png;base64,secret" }]
+  });
+  const key = "myExpenses.v2.user.uid-a";
+  assert.equal(store.get(key).includes("base64"), false);
+  store.set(key, JSON.stringify({
+    entries: [], templates: [],
+    cardPayments: [{ id: "old", slipImageDataUrl: "data:image/png;base64,old" }]
+  }));
+  const loaded = loadLocalData("uid-a");
+  assert.equal("slipImageDataUrl" in loaded.cardPayments[0], false);
+  assert.equal(store.get(key).includes("base64"), false);
+  delete globalThis.localStorage;
 });
