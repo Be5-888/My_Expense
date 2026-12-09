@@ -98,12 +98,12 @@ import { mergeCloudAndLocal, diffFirestoreCollections } from "./data/sync-merge.
 const firebaseConfig = {
  apiKey:"AIzaSyACdFenKBgSwCX_JZhAiw8ZkhnaOzsU-I0",
  authDomain:"my-expenses-tarr.firebaseapp.com", projectId:"my-expenses-tarr",
- storageBucket:"my-expenses-tarr.firebasestorage.app", messagingSenderId:"259720503620",
- appId:"1:259720503620:web:22accdece7964d03d4f711", measurementId:"G-CKKT9NC2BQ"
+ messagingSenderId:"259720503620",
+ appId:"1:259720503620:web:22accdece7964d03d4f711"
 };
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const banks=["กสิกรไทย (KBank)","ไทยพาณิชย์ (SCB)","กรุงเทพ (BBL)","กรุงไทย (KTB)","กรุงศรีอยุธยา (BAY)","ทหารไทยธนชาต (ttb)","ออมสิน (GSB)","ซีไอเอ็มบี ไทย (CIMB)","ยูโอบี (UOB)","เกียรตินาคินภัทร (KKP)","ธนาคารอื่น"];
-let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},activeTab="expenses",selectedTransfer=null,ocrAmounts=[],syncing=false,toastTimer,initialized=false,fullSyncPromise=null,fullSyncScheduled=false;
+let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},ocrAmounts=[],toastTimer,initialized=false,fullSyncPromise=null,fullSyncUid=null,fullSyncScheduled=false;
 const $=id=>document.getElementById(id), money=n=>"฿"+Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2}), today=()=>new Date().toLocaleDateString("en-CA");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function notify(message){$("toast").textContent=message;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),2800)}
@@ -135,14 +135,16 @@ function renderHistory(){
 }
 async function syncAllData(uid=user?.uid){
  if(!uid)return;
- if(fullSyncPromise)return fullSyncPromise;
- fullSyncPromise=(async()=>{
+ if(fullSyncPromise&&fullSyncUid===uid)return fullSyncPromise;
+ if(fullSyncPromise&&fullSyncUid!==uid)await fullSyncPromise;
+ const task=(async()=>{
   const mapped=toFirestoreCollections(data),ops=[];
   for(const [name,records] of Object.entries(mapped))for(const record of records)ops.push({ref:doc(db,"users",uid,name,record.id),value:record});
   try{for(let i=0;i<ops.length;i+=450){const batch=writeBatch(db);for(const op of ops.slice(i,i+450))batch.set(op.ref,op.value,{merge:false});await batch.commit()}setStatus("ซิงค์แล้ว")}
   catch(error){setStatus("รอซิงค์");console.error(error);notify("ข้อมูลอยู่ในเครื่อง รอซิงค์เมื่อเชื่อมต่อได้: "+error.message)}
  })();
- try{await fullSyncPromise}finally{fullSyncPromise=null}
+ fullSyncPromise=task;fullSyncUid=uid;
+ try{await task}finally{if(fullSyncPromise===task){fullSyncPromise=null;fullSyncUid=null}}
 }
 function scheduleFullSync(uid){
  if(fullSyncScheduled)return;
@@ -207,7 +209,7 @@ function startWatch(uid){
   },err=>{console.error(err);setStatus("เชื่อมต่อไม่ได้");notify("ซิงค์ข้อมูลไม่ได้: "+err.message)}));
  }
 }
-function showTab(tab){activeTab=tab;document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!=="tab-"+tab));}
+function showTab(tab){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!=="tab-"+tab));}
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
 $("expenseFilter").addEventListener("change",render);
 $("expenseBank").addEventListener("change",()=>{$("creditNote").classList.toggle("hidden",$("expenseForm").kind.value!=="credit")});
