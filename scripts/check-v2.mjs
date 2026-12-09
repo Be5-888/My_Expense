@@ -23,6 +23,8 @@ for (const match of source.matchAll(/from\s+["'](\.\/[^"']+)["']/g)) {
   assert.ok(existsSync(target), "Missing local module import: " + match[1]);
 }
 assert.ok(html.includes('accept="image/*"'), "Slip picker must accept camera/gallery images");
+assert.ok(!html.includes('capture="environment"'), "Slip picker must allow gallery selection, not force camera capture");
+assert.match(html, /<section id="tab-slip" class="hidden">/, "Slip tab must be hidden on initial app load");
 assert.ok(html.includes("processSlipImage(file"), "Slip image must use temporary processing flow");
 assert.ok(!html.includes("firebase-storage"), "Firebase Storage must remain disabled");
 assert.match(firestoreRules, /request\.auth\.uid\s*==\s*userId/, "Firestore rules must restrict each user path to the authenticated UID");
