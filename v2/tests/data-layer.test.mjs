@@ -543,3 +543,12 @@ test("unpaying a transfer-slip item reverses only that link and keeps its paymen
   assert.equal(result.transferPayments[0].status, "reversed");
   assert.deepEqual(result.transferPayments[0].expenseIds, ["a"]);
 });
+
+
+test("deleted recurring and installment templates never generate new entries", () => {
+  const templates = [
+    { id: "deleted-recurring", type: "recurring", title: "Old rent", amount: 100, startDate: "2026-12-01", durationMonths: 0, deletedAt: 1 },
+    { id: "deleted-installment", type: "installment", title: "Old phone", amount: 100, startDate: "2026-12-01", totalMonths: 12, deletedAt: 1 }
+  ];
+  assert.deepEqual(generateCurrentMonthEntries(templates, [], new Date(2026, 11, 9, 12)), []);
+});
