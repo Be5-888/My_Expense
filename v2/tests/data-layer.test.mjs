@@ -94,6 +94,7 @@ import { generateCurrentMonthEntries } from "../data/recurrence.js";
 import { createCardPayment, reverseCardPayment, getCardPaymentCandidates, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment } from "../data/payments.js";
 import { addExpense, addRecurringTemplate, addInstallmentPlan, stopRecurringTemplate, skipInstallment, addCustomCategory } from "../data/expense-service.js";
 import { mergeCloudAndLocal, diffFirestoreCollections } from "../data/sync-merge.js";
+import { loadLocalData } from "../data/local-store.js";
 
 test("temporary slip session releases file reference and preview URL once", () => {
   const file = { name: "slip.jpg" };
@@ -466,4 +467,29 @@ test("credit-card expense creation requires an issuer bank", () => {
   assert.throws(() => addExpense({ entries: [] }, {
     title: "Card expense", amount: 100, dueDate: "2026-12-09", kind: "credit", bank: ""
   }), /เลือกธนาคาร/);
+});
+
+
+test("legacy per-user browser storage migrates to v2 while preserving its source and stripping slip images", () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const values = new Map([["myExpenses.preview.v1.user.user-1", JSON.stringify({
+    entries: [{ id: "legacy-local", amount: 20, bank: "KBank", slipImageDataUrl: "data:image/png;base64,secret" }],
+    templates: [], cardPayments: [], transferPayments: []
+  })]]);
+  const mock = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: key => values.delete(key)
+  };
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: mock });
+  try {
+    const migrated = loadLocalData("user-1");
+    assert.equal(migrated.entries[0].paymentMethod, "credit-card");
+    assert.equal("slipImageDataUrl" in migrated.entries[0], false);
+    assert.ok(values.has("myExpenses.v2.user.user-1"));
+    assert.ok(values.has("myExpenses.preview.v1.user.user-1"), "legacy source must remain untouched");
+  } finally {
+    if (original) Object.defineProperty(globalThis, "localStorage", original);
+    else delete globalThis.localStorage;
+  }
 });
