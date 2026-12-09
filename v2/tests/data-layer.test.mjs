@@ -91,6 +91,7 @@ import { createTemporarySlipSession, processTemporarySlip } from "../data/tempor
 import { extractSlipAmounts } from "../data/slip-ocr.js";
 import { userCollection, putUserRecord, removeUserRecord, watchAllUserCollections } from "../data/firestore-store.js";
 import { generateCurrentMonthEntries } from "../data/recurrence.js";
+import { createCardPayment, reverseCardPayment, getCardPaymentCandidates, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment } from "../data/payments.js";
 
 test("temporary slip session releases file reference and preview URL once", () => {
   const file = { name: "slip.jpg" };
@@ -254,4 +255,66 @@ test("installment generation tracks current installment and fixed total", () => 
   assert.equal(created[0].dueDate, "2026-12-31");
   assert.equal(created[0].installmentNumber, 3);
   assert.equal(created[0].installmentTotal, 3);
+});
+
+
+test("credit-card payment marks only manually selected entries and preserves partial unpaid items", () => {
+  const source = { entries: [
+    { id: "a", amount: 100, bank: "KBank", dueDate: "2026-12-10", paid: false },
+    { id: "b", amount: 200, bank: "KBank", dueDate: "2026-12-15", paid: false },
+    { id: "c", amount: 300, bank: "SCB", dueDate: "2026-12-15", paid: false }
+  ] };
+  assert.equal(getCardPaymentCandidates(source, "KBank", "2026-12").length, 2);
+  const result = createCardPayment(source, {
+    issuer: "KBank", statementMonth: "2026-12", paidAt: "2026-12-20",
+    paymentAmount: 100, expenseIds: ["a"]
+  }, () => "payment-1");
+  assert.equal(result.entries.find(x => x.id === "a").paid, true);
+  assert.equal(result.entries.find(x => x.id === "b").paid, false);
+  assert.equal(result.entries.find(x => x.id === "c").paid, false);
+});
+
+test("credit-card payment requires explicit confirmation for amount difference", () => {
+  const source = { entries: [{ id: "a", amount: 100, bank: "KBank", dueDate: "2026-12-10", paid: false }] };
+  assert.throws(() => createCardPayment(source, {
+    issuer: "KBank", statementMonth: "2026-12", paidAt: "2026-12-20",
+    paymentAmount: 90, expenseIds: ["a"]
+  }), /ยืนยันส่วนต่าง/);
+});
+
+test("reversing a card payment changes only linked entries and retains payment history", () => {
+  const source = { entries: [
+    { id: "a", amount: 100, paid: true, paymentId: "p1" },
+    { id: "b", amount: 200, paid: true, paymentId: "p2" }
+  ], cardPayments: [{ id: "p1", expenseIds: ["a"], status: "completed" }] };
+  const result = reverseCardPayment(source, "p1", "2026-12-09T00:00:00Z");
+  assert.equal(result.entries.find(x => x.id === "a").paid, false);
+  assert.equal(result.entries.find(x => x.id === "b").paid, true);
+  assert.equal(result.cardPayments[0].status, "reversed");
+});
+
+test("transfer slip candidates require exact amount and manual item selection", () => {
+  const source = { entries: [
+    { id: "a", amount: 250, paid: false },
+    { id: "b", amount: 250, paid: false },
+    { id: "c", amount: 251, paid: false }
+  ] };
+  assert.equal(getTransferSlipCandidates(source, 250).length, 2);
+  const result = createTransferSlipPayment(source, {
+    amount: 250, paidAt: "2026-12-09", expenseId: "b"
+  }, () => "transfer-1");
+  assert.equal(result.entries.find(x => x.id === "a").paid, false);
+  assert.equal(result.entries.find(x => x.id === "b").paid, true);
+  assert.equal(result.entries.find(x => x.id === "c").paid, false);
+});
+
+test("reversing a transfer slip keeps history and unpays only its linked expense", () => {
+  const source = {
+    entries: [{ id: "a", paid: true, transferSlipId: "t1" }, { id: "b", paid: true }],
+    transferPayments: [{ id: "t1", expenseIds: ["a"], status: "completed" }]
+  };
+  const result = reverseTransferSlipPayment(source, "t1", "2026-12-09T00:00:00Z");
+  assert.equal(result.entries.find(x => x.id === "a").paid, false);
+  assert.equal(result.entries.find(x => x.id === "b").paid, true);
+  assert.equal(result.transferPayments[0].status, "reversed");
 });
