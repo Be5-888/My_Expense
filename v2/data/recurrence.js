@@ -30,6 +30,7 @@ export function generateCurrentMonthEntries(templates, existingEntries, referenc
     .filter(Boolean));
 
   for (const template of Array.isArray(templates) ? templates : []) {
+    if (template?.active === false) continue;
     if (!template?.id || !template.startDate || !Number.isFinite(Number(template.amount)) || Number(template.amount) <= 0) continue;
     const start = parseLocalDate(template.startDate);
     if (!start) continue;
