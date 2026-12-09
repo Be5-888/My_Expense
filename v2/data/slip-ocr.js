@@ -1,4 +1,7 @@
-const TESSERACT_SCRIPT = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+const TESSERACT_SCRIPTS = [
+  "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js",
+  "https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"
+];
 import { processTemporarySlip } from "./temporary-slip.js";
 
 let enginePromise;
@@ -7,14 +10,25 @@ function loadTesseract() {
   if (globalThis.Tesseract) return Promise.resolve(globalThis.Tesseract);
   if (enginePromise) return enginePromise;
   enginePromise = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = TESSERACT_SCRIPT;
-    script.async = true;
-    script.onload = () => globalThis.Tesseract
-      ? resolve(globalThis.Tesseract)
-      : reject(new Error("โหลดระบบ OCR ไม่สำเร็จ"));
-    script.onerror = () => reject(new Error("เชื่อมต่อระบบ OCR ไม่สำเร็จ"));
-    document.head.append(script);
+    let index = 0;
+    const tryNext = () => {
+      if (index >= TESSERACT_SCRIPTS.length) {
+        reject(new Error("โหลดระบบ OCR จาก CDN ไม่สำเร็จ"));
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = TESSERACT_SCRIPTS[index++];
+      script.async = true;
+      script.onload = () => globalThis.Tesseract
+        ? resolve(globalThis.Tesseract)
+        : (script.remove(), tryNext());
+      script.onerror = () => {
+        script.remove();
+        tryNext();
+      };
+      document.head.append(script);
+    };
+    tryNext();
   }).catch(error => {
     enginePromise = null;
     throw error;
@@ -69,11 +83,12 @@ export async function recognizeSlip(file, { onProgress = () => {} } = {}) {
 export function processSlipImage(file, {
   onProgress = () => {},
   inputElement = null,
-  previewElement = null
+  previewElement = null,
+  onRelease = () => {}
 } = {}) {
   return processTemporarySlip(
     file,
     temporaryFile => recognizeSlip(temporaryFile, { onProgress }),
-    { inputElement, previewElement }
+    { inputElement, previewElement, onRelease }
   );
 }
