@@ -104,6 +104,9 @@ export function skipInstallment(data, templateId, installmentNumber) {
 
 export function addCustomCategory(data, name) {
   const category = requireText(name, "ชื่อหมวดหมู่");
-  const categories = [...new Set([...(data.categories || []), category])];
+  const categories = [...(data.categories || [])];
+  if (!categories.some(value => String(value).trim().toLocaleLowerCase("th-TH") === category.toLocaleLowerCase("th-TH"))) {
+    categories.push(category);
+  }
   return { ...data, categories };
 }
