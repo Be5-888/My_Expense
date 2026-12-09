@@ -111,7 +111,7 @@ function notify(message){$("toast").textContent=message;$("toast").classList.rem
 function setStatus(s){$("syncStatus").textContent=s}
 function fillChoiceSelects(){
  const categories=[...new Set(["ทั่วไป",...(data.categories||[]),...(data.entries||[]).map(x=>x.category).filter(Boolean)])];
- const allBanks=[...new Set([...banks,...(data.entries||[]).map(x=>x.bank).filter(Boolean),...(data.templates||[]).map(x=>x.bank).filter(Boolean)])];
+ const allBanks=[...new Set([...banks,...(data.entries||[]).map(x=>x.bank).filter(Boolean),...(data.templates||[]).map(x=>x.bank).filter(Boolean),...(data.cardPayments||[]).map(x=>x.issuer).filter(Boolean)])];
  document.querySelectorAll('.customChoice').forEach(sel=>{
   const kind=sel.dataset.kind, choices=kind==="category"?categories:allBanks, current=sel.value;
   const first=kind==="category"?"เลือกหมวดหมู่…":"เลือกธนาคาร/บัตร…";
