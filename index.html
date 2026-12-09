@@ -68,7 +68,7 @@ footer{max-width:720px;margin:25px auto 0;padding:0 18px;color:var(--muted);font
  <section class="list" id="expenseList"></section>
 </main>
 <button class="fab" id="addBtn">＋ เพิ่มรายจ่าย</button>
-<footer>ข้อมูลบันทึกไว้ในพื้นที่จัดเก็บของ Safari บนอุปกรณ์นี้เท่านั้น แนะนำให้ส่งออกไฟล์สำรองเป็นระยะ โดยเฉพาะก่อนล้างประวัติเบราว์เซอร์หรือเปลี่ยนเครื่อง</footer>
+<footer>ข้อมูลของแต่ละบัญชีจัดเก็บแยกกันในอุปกรณ์นี้และซิงค์ผ่าน Firebase เมื่อออนไลน์ ควรส่งออกไฟล์สำรองเป็นระยะ โดยเฉพาะก่อนเปลี่ยนอุปกรณ์</footer>
 
 <div class="overlay" id="expenseOverlay"><div class="sheet">
  <h2 id="formTitle">เพิ่มรายจ่าย</h2>
@@ -87,6 +87,8 @@ footer{max-width:720px;margin:25px auto 0;padding:0 18px;color:var(--muted);font
 <div class="overlay" id="dataOverlay"><div class="sheet">
  <h2>จัดการข้อมูล</h2><p class="muted">ข้อมูลเก็บในเครื่องและซิงค์กับบัญชี Firebase เมื่อเข้าสู่ระบบ การสำรองไฟล์ยังทำได้แยกต่างหาก</p><div class="actions"><button class="primary" id="syncNowBtn">ซิงค์ตอนนี้</button><button class="cancel" id="logoutBtn">ออกจากระบบ</button></div>
  <div class="actions"><button class="primary" id="exportBtn">ส่งออกไฟล์สำรอง</button><button class="cancel" id="importBtn">นำเข้าไฟล์สำรอง</button></div>
+ <div class="actions"><button class="cancel" id="importLegacyBtn">นำเข้าข้อมูลเดิมจากเครื่องนี้</button></div>
+ <p class="muted">ข้อมูลเดิมจะไม่ถูกรวมเข้าบัญชีใดโดยอัตโนมัติ ต้องกดนำเข้าเองหลังตรวจสอบบัญชีที่เข้าสู่ระบบแล้ว</p>
  <input type="file" id="importFile" accept="application/json,.json" hidden>
  <div class="actions"><button class="cancel" id="closeData">ปิด</button></div>
 </div></div>
@@ -106,9 +108,14 @@ const firebaseConfig = {
 };
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const KEY='myExpenses.v1';
-let data=loadData(), current=new Date(), filter='all', editingId=null, user=null, stopCloud=null, saveTimer=null, applyingRemote=false, syncBusy=false;
+const USER_KEY_PREFIX='myExpenses.v1.user.';
+let data={templates:[],entries:[]}, current=new Date(), filter='all', editingId=null, user=null, stopCloud=null, saveTimer=null, applyingRemote=false, syncBusy=false;
 let cloudDoc=null;
-function loadData(){try{return JSON.parse(localStorage.getItem(KEY))||{templates:[],entries:[]}}catch{return {templates:[],entries:[]}}}
+function emptyData(){return {templates:[],entries:[]}}
+function normalizeData(value){return {templates:Array.isArray(value?.templates)?value.templates:[],entries:Array.isArray(value?.entries)?value.entries:[]}}
+function loadData(key=KEY){try{return normalizeData(JSON.parse(localStorage.getItem(key)))}catch{return emptyData()}}
+function userStorageKey(uid){return USER_KEY_PREFIX+uid}
+function persistData(){if(user)localStorage.setItem(userStorageKey(user.uid),JSON.stringify(data))}
 function setStatus(t){document.getElementById('syncStatus').textContent=t}
 function id(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()}
 function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
@@ -122,7 +129,7 @@ function materializeRecurring(){
 function money(n){return new Intl.NumberFormat('th-TH',{style:'currency',currency:'THB',maximumFractionDigits:2}).format(n)}
 function monthName(d){return new Intl.DateTimeFormat('th-TH',{month:'long',year:'numeric'}).format(d)}
 function render(){
- materializeRecurring();localStorage.setItem(KEY,JSON.stringify(data));
+ materializeRecurring();persistData();
  document.getElementById('monthLabel').textContent=monthName(current);
  const mk=monthKey(current),items=data.entries.filter(e=>e.dueDate.startsWith(mk)).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
  const total=items.reduce((s,e)=>s+Number(e.amount),0),paid=items.filter(e=>e.paid).reduce((s,e)=>s+Number(e.amount),0);
@@ -133,7 +140,7 @@ function render(){
  shown.forEach(e=>{const el=document.createElement('article');el.className='item'+(e.paid?' done':'');const day=parseDate(e.dueDate).toLocaleDateString('th-TH',{day:'numeric',month:'short'});el.innerHTML=`<button class="check ${e.paid?'done':''}" aria-label="เปลี่ยนสถานะ">${e.paid?'✓':''}</button><div class="itemmain"><div class="itemtitle"></div><div class="itemmeta">${day} · ${escapeHtml(e.category||'ทั่วไป')}${e.recurringKey?' · ↻ รายการประจำ':''}</div></div><div class="amount">${money(Number(e.amount))}</div>`;el.querySelector('.itemtitle').textContent=e.title;el.querySelector('.check').addEventListener('click',()=>{e.paid=!e.paid;save()});el.querySelector('.itemmain').addEventListener('click',()=>openForm(e.id));el.querySelector('.amount').addEventListener('click',()=>openForm(e.id));list.appendChild(el)});
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function save(){localStorage.setItem(KEY,JSON.stringify(data));render();scheduleCloudSave()}
+function save(){persistData();render();scheduleCloudSave()}
 function scheduleCloudSave(){if(!user||applyingRemote)return;clearTimeout(saveTimer);setStatus('รอซิงค์');saveTimer=setTimeout(()=>pushCloud(),1000)}
 function payload(){return {schemaVersion:1,entries:data.entries,templates:data.templates,updatedAt:Date.now()}}
 async function pushCloud(){if(!user||syncBusy)return;syncBusy=true;setStatus('กำลังซิงค์');try{const ref=doc(db,'users',user.uid,'appData','main');const body=payload();const size=new Blob([JSON.stringify(body)]).size;if(size>850000)throw new Error('ข้อมูลมีขนาดใหญ่เกินกว่ารุ่นทดลองรองรับ');await setDoc(ref,{...body,serverUpdatedAt:serverTimestamp()});setStatus('ซิงค์แล้ว')}catch(e){console.error(e);setStatus('ซิงค์ไม่สำเร็จ');alert('ซิงค์ไม่สำเร็จ: '+(e.code||e.message)+'\nตรวจสอบ Firestore Rules และการเชื่อมต่อ');}finally{syncBusy=false}}
@@ -141,8 +148,8 @@ function mergeData(a,b){const merge=(x,y)=>{const m=new Map();[...(Array.isArray
 function attachCloud(){if(stopCloud)stopCloud();const ref=doc(db,'users',user.uid,'appData','main');stopCloud=onSnapshot(ref,async snap=>{if(!snap.exists()){const hasLocal=data.entries.length||data.templates.length;if(hasLocal){const ok=confirm('ยังไม่มีข้อมูลบน Cloud สำหรับบัญชีนี้ ต้องการอัปโหลดข้อมูลเดิมจากอุปกรณ์นี้ขึ้น Cloud หรือไม่? หากเลือกยกเลิก ข้อมูลในเครื่องจะยังคงอยู่และยังไม่ซิงค์');if(ok)await pushCloud();else setStatus('ข้อมูลอยู่ในเครื่อง · ยังไม่ซิงค์')}else{await pushCloud()}return}
  const remote=snap.data();if(!Array.isArray(remote.entries)||!Array.isArray(remote.templates))return;
  if(!applyingRemote){applyingRemote=true;const localHas=data.entries.length||data.templates.length;const firstLoad=!window.__cloudLoaded;window.__cloudLoaded=true;
- if(firstLoad&&localHas){data=mergeData(data,{entries:remote.entries,templates:remote.templates});localStorage.setItem(KEY,JSON.stringify(data));render();applyingRemote=false;await pushCloud();return}
- else data={entries:remote.entries,templates:remote.templates};localStorage.setItem(KEY,JSON.stringify(data));render();applyingRemote=false;setStatus('ซิงค์แล้ว')}
+ if(firstLoad&&localHas){data=mergeData(data,{entries:remote.entries,templates:remote.templates});persistData();render();applyingRemote=false;await pushCloud();return}
+ else data=normalizeData({entries:remote.entries,templates:remote.templates});persistData();render();applyingRemote=false;setStatus('ซิงค์แล้ว')}
  },e=>{console.error(e);setStatus('เชื่อม Cloud ไม่ได้')})}
 function openForm(entryId=null){editingId=entryId;const e=entryId?data.entries.find(x=>x.id===entryId):null;document.getElementById('formTitle').textContent=e?'แก้ไขรายจ่าย':'เพิ่มรายจ่าย';document.getElementById('title').value=e?.title||'';document.getElementById('amount').value=e?.amount??'';document.getElementById('dueDate').value=e?.dueDate||dateKey(new Date());document.getElementById('category').value=e?.category||'ทั่วไป';document.getElementById('recurring').checked=e?!!e.templateId:false;document.getElementById('recurring').disabled=!!e?.recurringKey;document.getElementById('recurringHint').textContent=e?.recurringKey?'รายการที่สร้างจากรายการประจำ แก้ไขได้เฉพาะเดือนนี้':'รายการประจำจะสร้างรายการในเดือนถัด ๆ ไปโดยอัตโนมัติภายในแอป';document.getElementById('deleteArea').style.display=e?'flex':'none';document.getElementById('expenseOverlay').classList.add('show')}
 function closeForm(){document.getElementById('expenseOverlay').classList.remove('show')}
@@ -152,7 +159,8 @@ document.getElementById('deleteBtn').onclick=()=>{if(!editingId)return;const e=d
 document.getElementById('prev').onclick=()=>{current=addMonths(current,-1,1);render()};document.getElementById('next').onclick=()=>{current=addMonths(current,1,1);render()};[['allFilter','all'],['unpaidFilter','unpaid'],['paidFilter','paid']].forEach(([el,f])=>document.getElementById(el).onclick=()=>{filter=f;document.querySelectorAll('.toolbar button').forEach(b=>b.classList.remove('active'));document.getElementById(el).classList.add('active');render()});
 document.getElementById('settingsBtn').onclick=()=>document.getElementById('dataOverlay').classList.add('show');document.getElementById('closeData').onclick=()=>document.getElementById('dataOverlay').classList.remove('show');
 document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='my-expenses-backup.json';a.click();URL.revokeObjectURL(url)};
-document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();document.getElementById('importFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!Array.isArray(parsed.entries)||!Array.isArray(parsed.templates))throw Error();if(confirm('นำเข้าข้อมูลนี้และรวมกับข้อมูลปัจจุบันหรือไม่?')){data=mergeData(data,parsed);save();document.getElementById('dataOverlay').classList.remove('show')}}catch{alert('ไฟล์ไม่ถูกต้องหรืออ่านไม่ได้')}ev.target.value=''};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importLegacyBtn').onclick=()=>{if(!user)return alert('กรุณาเข้าสู่ระบบก่อน');const legacy=loadData(KEY);if(!legacy.entries.length&&!legacy.templates.length)return alert('ไม่พบข้อมูลเดิมในเครื่อง');if(confirm(`พบข้อมูลเดิม ${legacy.entries.length} รายการ และรายการประจำ ${legacy.templates.length} รายการ\\nต้องการรวมเข้ากับบัญชี ${user.email} หรือไม่? ข้อมูลเดิมจะไม่ถูกลบ`)){data=mergeData(data,legacy);save();alert('นำเข้าข้อมูลเดิมและบันทึกแยกในบัญชีนี้แล้ว')}};document.getElementById('importFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!Array.isArray(parsed.entries)||!Array.isArray(parsed.templates))throw Error();if(confirm('นำเข้าข้อมูลนี้และรวมกับข้อมูลปัจจุบันหรือไม่?')){data=mergeData(data,parsed);save();document.getElementById('dataOverlay').classList.remove('show')}}catch{alert('ไฟล์ไม่ถูกต้องหรืออ่านไม่ได้')}ev.target.value=''};
 document.getElementById('syncNowBtn').onclick=()=>pushCloud();document.getElementById('logoutBtn').onclick=async()=>{if(confirm('ออกจากระบบบนอุปกรณ์นี้หรือไม่?'))await signOut(auth)};
 
 // Auth screen
@@ -162,7 +170,7 @@ document.getElementById('loginBtn').onclick=async()=>{try{await signInWithEmailA
 document.getElementById('registerBtn').onclick=async()=>{try{await createUserWithEmailAndPassword(auth,email(),pass());msg('')}catch(e){msg(authError(e))}};
 document.getElementById('resetBtn').onclick=async()=>{try{if(!email())return msg('กรุณากรอกอีเมลก่อน');await sendPasswordResetEmail(auth,email());msg('ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว กรุณาตรวจสอบอีเมล')}catch(e){msg(authError(e))}};
 function authError(e){return ({'auth/email-already-in-use':'อีเมลนี้สมัครสมาชิกแล้ว','auth/invalid-email':'รูปแบบอีเมลไม่ถูกต้อง','auth/weak-password':'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร','auth/invalid-credential':'อีเมลหรือรหัสผ่านไม่ถูกต้อง','auth/network-request-failed':'เชื่อมต่ออินเทอร์เน็ตไม่ได้'})[e.code]||e.message}
-onAuthStateChanged(auth,async u=>{user=u;if(stopCloud){stopCloud();stopCloud=null}if(u){document.getElementById('authScreen').classList.remove('show');document.getElementById('accountLabel').textContent='บัญชี: '+u.email;document.getElementById('addBtn').disabled=false;attachCloud()}else{document.getElementById('authScreen').classList.add('show');document.getElementById('accountLabel').textContent='ยังไม่ได้เข้าสู่ระบบ';document.getElementById('addBtn').disabled=true;setStatus('ยังไม่ซิงค์');}});
+onAuthStateChanged(auth,async u=>{user=u;if(stopCloud){stopCloud();stopCloud=null}clearTimeout(saveTimer);if(u){data=loadData(userStorageKey(u.uid));render();document.getElementById('authScreen').classList.remove('show');document.getElementById('accountLabel').textContent='บัญชี: '+u.email;document.getElementById('addBtn').disabled=false;attachCloud()}else{data=emptyData();render();document.getElementById('authScreen').classList.add('show');document.getElementById('accountLabel').textContent='ยังไม่ได้เข้าสู่ระบบ';document.getElementById('addBtn').disabled=true;setStatus('ยังไม่ซิงค์');}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
 </script>
