@@ -69,6 +69,7 @@
     <div class="field"><label>เลือกรูปจากเครื่องหรือถ่ายภาพ</label><input id="slipFile" type="file" accept="image/*" capture="environment"></div>
     <div class="actions"><button id="ocrBtn">อ่านยอดจากสลิป</button></div><p id="ocrStatus" class="muted"></p><div id="ocrResult" class="hidden">
      <div class="field"><label>เลือกยอดเงินที่อ่านได้ (ตรวจสอบกับสลิปก่อน)</label><select id="ocrAmount"></select></div>
+     <div class="field" style="margin-top:10px"><label>ยอดเงิน (กรอกเองได้หาก OCR อ่านไม่พบ)</label><input id="manualTransferAmount" type="number" min=".01" step=".01" placeholder="ระบุยอดเงินจากสลิป"></div>
      <div class="field" style="margin-top:10px"><label>วันที่โอน</label><input id="transferDate" type="date"></div>
      <div class="field" style="margin-top:10px"><label>เลือกจับคู่กับรายการที่ค้างชำระ</label><div id="transferCandidates" class="list"></div></div>
      <div class="actions"><button id="confirmTransfer">ยืนยันการจับคู่</button><button id="cancelTransfer" class="secondary">ยกเลิก</button></div>
@@ -115,7 +116,7 @@ function render(){
  $("categoryOptions").innerHTML=[...new Set(["ทั่วไป",...(data.categories||[]),...entries.map(x=>x.category).filter(Boolean)])].map(x=>'<option value="'+safe(x)+'">').join("");
  const filter=$("expenseFilter").value;
  const visible=entries.filter(x=>filter==="all"||(filter==="paid"?x.paid:!x.paid)).sort((a,b)=>(b.dueDate||"").localeCompare(a.dueDate||""));
- $("expenseList").innerHTML=visible.length?visible.map(x=>'<div class="item"><div class="meta"><div class="name">'+safe(x.title)+'</div><div class="muted">'+safe(x.dueDate)+' · '+safe(x.category||"ทั่วไป")+(x.bank?' · '+safe(x.bank):"")+'</div>'+(x.installmentNumber?'<span class="pill">ผ่อนครั้งที่ '+x.installmentNumber+' จาก '+x.installmentTotal+'</span>':x.recurringKey?'<span class="pill">รายการประจำ</span>':"")+'</div><div style="text-align:right"><div class="amount">'+money(x.amount)+'</div><span class="pill">'+(x.paid?"ชำระแล้ว":"ค้างชำระ")+'</span><div class="actions" style="justify-content:flex-end"><button class="secondary" data-toggle="'+safe(x.id)+'">'+(x.paid?"ยกเลิกชำระ":"ทำเครื่องหมายจ่าย")+'</button><button class="danger" data-delete="'+safe(x.id)+'">ลบ</button></div></div></div>').join(""):'<div class="empty">ยังไม่มีรายการ</div>';
+ $("expenseList").innerHTML=visible.length?visible.map(x=>'<div class="item"><div class="meta"><div class="name">'+safe(x.title)+'</div><div class="muted">'+safe(x.dueDate)+' · '+safe(x.category||"ทั่วไป")+(x.bank?' · '+safe(x.bank):"")+'</div>'+(x.installmentNumber?'<span class="pill">ผ่อนครั้งที่ '+x.installmentNumber+' จาก '+x.installmentTotal+'</span>':x.recurringKey?'<span class="pill">รายการประจำ</span>':"")+'</div><div style="text-align:right"><div class="amount">'+money(x.amount)+'</div><span class="pill">'+(x.paid?"ชำระแล้ว":"ค้างชำระ")+'</span><div class="actions" style="justify-content:flex-end">'+(x.paymentId||x.transferSlipId?'<span class="muted">ย้อนการชำระได้จากประวัติ</span>':'<button class="secondary" data-toggle="'+safe(x.id)+'">'+(x.paid?"ยกเลิกชำระ":"ทำเครื่องหมายจ่าย")+'</button>')+'<button class="danger" data-delete="'+safe(x.id)+'">ลบ</button></div></div></div>').join(""):'<div class="empty">ยังไม่มีรายการ</div>';
  const templates=data.templates||[];
  $("planList").innerHTML=templates.length?templates.map(t=>'<div class="item"><div class="meta"><div class="name">'+safe(t.title)+'</div><div class="muted">'+money(t.amount)+' · เริ่ม '+safe(t.startDate)+'</div><span class="pill">'+(t.type==="installment"?"ผ่อน "+t.totalMonths+" งวด":t.durationMonths? t.durationMonths+" เดือน":"ไม่สิ้นสุด")+(t.active===false?" · หยุดแล้ว":"")+'</span></div><div class="actions">'+(t.type==="installment"?"":'<button class="secondary" data-stop="'+safe(t.id)+'" '+(t.active===false?"disabled":"")+'>หยุดรายการ</button>')+'</div></div>').join(""):'<div class="empty">ยังไม่มีรายการประจำหรือแผนผ่อน</div>';
  renderCardCandidates();renderHistory();
@@ -182,19 +183,20 @@ $("ocrBtn").addEventListener("click",async()=>{
  $("ocrBtn").disabled=true;$("ocrStatus").textContent="กำลังอ่านสลิป…";$("ocrResult").classList.add("hidden");
  try{
   const result=await processSlipImage(file,{inputElement:input,onProgress:m=>{$("ocrStatus").textContent=m.status==="recognizing text"?"กำลังอ่านข้อความ "+Math.round((m.progress||0)*100)+"%":"กำลังเตรียม OCR…"}});
-  ocrAmounts=result.amountCandidates;$("ocrStatus").textContent=result.amountCandidates.length?"อ่านเสร็จแล้ว โปรดตรวจสอบยอดก่อนยืนยัน":"อ่านไม่พบยอดที่ระบุชัดเจน กรุณากรอกยอดเองในขั้นตอนจับคู่";
+  ocrAmounts=result.amountCandidates;$("manualTransferAmount").value=result.amountCandidates.length===1?String(result.amountCandidates[0]):"";$("ocrStatus").textContent=result.amountCandidates.length?"อ่านเสร็จแล้ว โปรดตรวจสอบยอดก่อนยืนยัน":"อ่านไม่พบยอดที่ระบุชัดเจน กรุณากรอกยอดเองในขั้นตอนจับคู่";
   const select=$("ocrAmount");select.innerHTML=ocrAmounts.map(x=>'<option value="'+x+'">'+money(x)+'</option>').join("");if(!ocrAmounts.length)select.innerHTML='<option value="">ไม่พบยอดเงิน</option>';
   $("ocrResult").classList.remove("hidden");$("transferDate").value=today();renderTransferCandidates();
  }catch(err){$("ocrStatus").textContent="OCR ไม่สำเร็จ: "+err.message;notify("OCR ไม่สำเร็จ")}
  finally{$("ocrBtn").disabled=false;input.value=""}
 });
 function renderTransferCandidates(){
- const amount=Number($("ocrAmount").value),items=getTransferSlipCandidates(data,amount);
+ const amount=Number($("manualTransferAmount").value || $("ocrAmount").value),items=getTransferSlipCandidates(data,amount);
  $("transferCandidates").innerHTML=items.length?items.map(x=>'<label class="checkrow"><input type="radio" name="transferExpense" value="'+safe(x.id)+'"><span style="flex:1">'+safe(x.title)+' · '+safe(x.dueDate)+'</span><b>'+money(x.amount)+'</b></label>').join(""):'<div class="empty">ไม่พบรายการค้างที่มียอดตรงกัน กรุณาตรวจสอบยอดหรือบันทึกรายจ่ายก่อน</div>';
 }
-$("ocrAmount").addEventListener("change",renderTransferCandidates);
-$("confirmTransfer").addEventListener("click",async()=>{const amount=Number($("ocrAmount").value),expenseId=document.querySelector('[name="transferExpense"]:checked')?.value;try{if(!expenseId)throw Error("กรุณาเลือกรายการด้วยตนเอง");await persist(createTransferSlipPayment(data,{amount,expenseId,paidAt:$("transferDate").value}));$("ocrResult").classList.add("hidden");$("ocrStatus").textContent="ยืนยันรายการแล้ว รูปสลิปถูกเคลียร์แล้ว";ocrAmounts=[];notify("จับคู่รายการสำเร็จ")}catch(err){notify(err.message)}});
-$("cancelTransfer").addEventListener("click",()=>{$("ocrResult").classList.add("hidden");$("slipFile").value="";ocrAmounts=[];$("ocrStatus").textContent="ยกเลิกแล้ว ไม่เก็บรูปสลิป"});
+$("ocrAmount").addEventListener("change",()=>{if($("ocrAmount").value)$("manualTransferAmount").value=$("ocrAmount").value;renderTransferCandidates()});
+$("manualTransferAmount").addEventListener("input",renderTransferCandidates);
+$("confirmTransfer").addEventListener("click",async()=>{const amount=Number($("manualTransferAmount").value || $("ocrAmount").value),expenseId=document.querySelector('[name="transferExpense"]:checked')?.value;try{if(!expenseId)throw Error("กรุณาเลือกรายการด้วยตนเอง");await persist(createTransferSlipPayment(data,{amount,expenseId,paidAt:$("transferDate").value}));$("ocrResult").classList.add("hidden");$("ocrStatus").textContent="ยืนยันรายการแล้ว รูปสลิปถูกเคลียร์แล้ว";$("manualTransferAmount").value="";ocrAmounts=[];notify("จับคู่รายการสำเร็จ")}catch(err){notify(err.message)}});
+$("cancelTransfer").addEventListener("click",()=>{$("ocrResult").classList.add("hidden");$("slipFile").value="";$("manualTransferAmount").value="";ocrAmounts=[];$("ocrStatus").textContent="ยกเลิกแล้ว ไม่เก็บรูปสลิป"});
 $("historyList").addEventListener("click",async e=>{const b=e.target.closest("[data-reverse]");if(!b||!confirm("ยืนยันย้อนรายการชำระนี้?"))return;try{const next=b.dataset.type==="credit-card"?reverseCardPayment(data,b.dataset.reverse):reverseTransferSlipPayment(data,b.dataset.reverse);await persist(next);notify("ย้อนรายการแล้ว")}catch(err){notify(err.message)}});
 $("exportBtn").addEventListener("click",()=>downloadBackup(data));
 $("importFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{const imported=parseBackup(await file.text());if(confirm("แทนที่ข้อมูลปัจจุบันด้วย Backup นี้?")){await persist(imported);notify("นำเข้า Backup แล้ว")}}catch(err){notify(err.message)}finally{e.target.value=""}});
