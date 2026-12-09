@@ -27,13 +27,15 @@ function requireId(createId) {
 }
 
 export function addExpense(data, input, createId = () => crypto.randomUUID()) {
+  const bank = String(input?.bank || "").trim();
+  if (input?.kind === "credit" && !bank) throw new Error("กรุณาเลือกธนาคาร/ผู้ออกบัตร");
   const entry = {
     id: requireId(createId),
     title: requireText(input?.title, "ชื่อรายการ"),
     amount: requireAmount(input?.amount),
     dueDate: requireDate(input?.dueDate),
     category: String(input?.category || "ทั่วไป").trim() || "ทั่วไป",
-    bank: String(input?.bank || "").trim(),
+    bank,
     paymentMethod: input?.kind === "credit" ? "credit-card" : "other",
     paid: false,
     createdAt: Date.now(),
