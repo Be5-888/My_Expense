@@ -86,7 +86,9 @@ const auth=getAuth(app),errorBox=document.getElementById("authError"),email=docu
 function showError(message){if(errorBox)errorBox.textContent=message}
 function credentials(){const e=email?.value.trim()||"",p=password?.value||"";if(!e||!p)throw new Error("กรุณากรอกอีเมลและรหัสผ่าน");return {email:e,password:p}}
 document.getElementById("loginBtn")?.addEventListener("click",async()=>{showError("กำลังเข้าสู่ระบบ…");try{const c=credentials();await signInWithEmailAndPassword(auth,c.email,c.password);showError("")}catch(e){showError(e.code?e.code+": "+e.message:e.message);console.error("Sign-in failed",e)}});
-document.getElementById("registerBtn")?.addEventListener("click",async()=>{showError("กำลังสมัครสมาชิก…");try{const c=credentials();await createUserWithEmailAndPassword(auth,c.email,c.password);showError("")}catch(e){showError(e.code?e.code+": "+e.message:e.message);console.error("Registration failed",e)}});
+document.getElementById("registerBtn")?.addEventListener("click",()=>{document.getElementById("authScreen").classList.add("hidden");document.getElementById("registerScreen").classList.remove("hidden")});
+document.getElementById("backToLoginBtn")?.addEventListener("click",()=>{document.getElementById("registerScreen").classList.add("hidden");document.getElementById("authScreen").classList.remove("hidden")});
+document.getElementById("createAccountBtn")?.addEventListener("click",async()=>{const e=document.getElementById("registerEmail").value.trim(),p=document.getElementById("registerPassword").value,c=document.getElementById("registerPasswordConfirm").value,box=document.getElementById("registerError");box.textContent="กำลังสร้างบัญชี…";try{if(!e||!p)throw new Error("กรุณากรอกอีเมลและรหัสผ่าน");if(p!==c)throw new Error("รหัสผ่านทั้งสองช่องไม่ตรงกัน");await createUserWithEmailAndPassword(auth,e,p);box.textContent=""}catch(err){box.textContent=err.code?err.code+": "+err.message:err.message;console.error("Registration failed",err)}});
 document.getElementById("resetBtn")?.addEventListener("click",async()=>{showError("กำลังส่งลิงก์รีเซ็ตรหัสผ่าน…");try{const e=email?.value.trim()||"";if(!e)throw new Error("กรุณากรอกอีเมลก่อน");await sendPasswordResetEmail(auth,e);showError("ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว กรุณาตรวจสอบอีเมล")}catch(e){showError(e.code?e.code+": "+e.message:e.message);console.error("Password reset failed",e)}});
 window.addEventListener("error",e=>showError("JavaScript error: "+(e.message||"ไม่ทราบสาเหตุ")));
 window.addEventListener("unhandledrejection",e=>showError("ระบบทำงานผิดพลาด: "+(e.reason?.message||String(e.reason))));
@@ -99,7 +101,7 @@ import { createEmptyData, normalizeData, migrateLegacyData } from "./data/schema
 import { loadLocalData, saveLocalData } from "./data/local-store.js";
 import { createBackup, parseBackup, downloadBackup, removeTemporarySlipData } from "./data/backup.js";
 import { toFirestoreCollections, fromFirestoreCollections } from "./data/firestore-mapping.js";
-import { addExpense, addRecurringTemplate, addInstallmentPlan, stopRecurringTemplate, skipInstallment, addCustomCategory } from "./data/expense-service.js";
+import { addExpense, addRecurringTemplate, addInstallmentPlan, stopRecurringTemplate, addCustomCategory } from "./data/expense-service.js";
 import { generateCurrentMonthEntries } from "./data/recurrence.js";
 import { getCardPaymentCandidates, createCardPayment, reverseCardPayment, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment, unpayExpense } from "./data/payments.js";
 import { processSlipImage } from "./data/slip-ocr.js";
@@ -257,35 +259,32 @@ function updateExpenseTypeFields(){
 }
 $("entryType").addEventListener("change",updateExpenseTypeFields);
 $("expenseForm").addEventListener("submit",async e=>{
- e.preventDefault();const f=new FormData(e.currentTarget),v=Object.fromEntries(f),type=v.entryType;
- try{
-  let next;
-  if(type==="recurring"){
-   if(!/^\\d+$/.test(v.months)||Number(v.months)<1||Number(v.months)>360)throw Error("กรุณาระบุจำนวนเดือน 1–360");
-   next=addRecurringTemplate(data,{...v,startDate:v.dueDate,durationMonths:v.months});
-   const generated=generateCurrentMonthEntries(next.templates,next.entries,new Date());next.entries=[...next.entries,...generated];
-  }else if(type==="installment"){
-   if(!/^\\d+$/.test(v.months)||Number(v.months)<1||Number(v.months)>120)throw Error("กรุณาระบุจำนวนงวด 1–120");
-   next=addInstallmentPlan(data,{...v,startDate:v.dueDate,totalMonths:v.months});
-   next.entries=[...next.entries,...generateCurrentMonthEntries(next.templates,next.entries,new Date())];
+ e.preventDefault();const form=e.currentTarget,f=new FormData(form),v=Object.fromEntries(f),type=v.entryType;
+ try{let next;
+  if(editingExpenseId){
+   const original=data.entries.find(x=>x.id===editingExpenseId);if(!original)throw Error("ไม่พบรายการที่ต้องการแก้ไข");
+   const amount=Number(v.amount);if(!v.title.trim())throw Error("กรุณาระบุชื่อรายการ");if(!Number.isFinite(amount)||amount<=0)throw Error("จำนวนเงินต้องมากกว่า 0");if(!/^\d{4}-\d{2}-\d{2}$/.test(v.dueDate))throw Error("กรุณาระบุวันที่ให้ถูกต้อง");if(type==="credit"&&!v.bank)throw Error("กรุณาเลือกผู้ออกบัตร");
+   const updated={...original,title:v.title.trim(),amount,dueDate:v.dueDate,category:v.category||"ทั่วไป",bank:v.bank||"",paymentMethod:type==="credit"?"credit-card":(original.paymentMethod==="credit-card"?"other":original.paymentMethod),updatedAt:Date.now()};
+   next={...data,entries:data.entries.map(x=>x.id===editingExpenseId?updated:x)};if(v.category)next=addCustomCategory(next,v.category);await persist(next);notify("แก้ไขรายการแล้ว");resetExpenseEditor();
   }else{
-   next=addExpense(data,{...v,kind:type==="credit"?"credit":"normal"});
-   if(type==="credit"&&!v.bank)throw Error("กรุณาเลือกผู้ออกบัตร");
+   if(type==="recurring"){if(!/^\d+$/.test(v.months)||Number(v.months)<1||Number(v.months)>360)throw Error("กรุณาระบุจำนวนเดือน 1–360");next=addRecurringTemplate(data,{...v,startDate:v.dueDate,durationMonths:v.months});next.entries=[...next.entries,...generateCurrentMonthEntries(next.templates,next.entries,new Date())];}
+   else if(type==="installment"){if(!/^\d+$/.test(v.months)||Number(v.months)<1||Number(v.months)>120)throw Error("กรุณาระบุจำนวนงวด 1–120");next=addInstallmentPlan(data,{...v,startDate:v.dueDate,totalMonths:v.months});next.entries=[...next.entries,...generateCurrentMonthEntries(next.templates,next.entries,new Date())];}
+   else{next=addExpense(data,{...v,kind:type==="credit"?"credit":"normal"});}
+   if(v.category)next=addCustomCategory(next,v.category);await persist(next);form.reset();form.elements.dueDate.value=today();updateExpenseTypeFields();notify(type==="recurring"?"สร้างรายการประจำแล้ว":type==="installment"?"สร้างรายการผ่อนแล้ว":"บันทึกรายจ่ายแล้ว");
   }
-  if(v.category)next=addCustomCategory(next,v.category);
-  await persist(next);e.currentTarget.reset();$("expenseForm").elements.dueDate.value=today();updateExpenseTypeFields();notify(type==="recurring"?"สร้างรายการประจำแล้ว":type==="installment"?"สร้างรายการผ่อนแล้ว":"บันทึกรายจ่ายแล้ว");
  }catch(err){notify(err.message)}
 });
+function resetExpenseEditor(){editingExpenseId=null;$("expenseForm").reset();$("expenseForm").elements.dueDate.value=today();$("saveExpenseBtn").textContent="บันทึกรายจ่าย";$("cancelEditBtn").classList.add("hidden");updateExpenseTypeFields()}
+$("cancelEditBtn").addEventListener("click",resetExpenseEditor);
 $("expenseList").addEventListener("click",async e=>{
- const stop=e.target.closest("[data-stop]"),skip=e.target.closest("[data-skip]");
+ const edit=e.target.closest("[data-edit]");
+ if(edit){const item=data.entries.find(x=>x.id===edit.dataset.edit);if(!item)return;editingExpenseId=item.id;const form=$("expenseForm");form.elements.title.value=item.title||"";form.elements.amount.value=String(item.amount??"");form.elements.dueDate.value=item.dueDate||today();form.elements.category.value=item.category||"";$("entryType").value=item.paymentMethod==="credit-card"?"credit":"normal";form.elements.bank.value=item.bank||"";updateExpenseTypeFields();$("saveExpenseBtn").textContent="บันทึกการแก้ไข";$("cancelEditBtn").classList.remove("hidden");form.scrollIntoView({behavior:"smooth",block:"start"});return}
+ const stop=e.target.closest("[data-stop]");if(stop)await persist(stopRecurringTemplate(data,stop.dataset.stop));
  const toggle=e.target.closest("[data-toggle]"),unpay=e.target.closest("[data-unpay]"),del=e.target.closest("[data-delete]");
- if(stop)await persist(stopRecurringTemplate(data,stop.dataset.stop));
- if(skip){const plan=data.templates.find(t=>t.id===skip.dataset.skip);if(!plan)return;const start=new Date(plan.startDate+"T12:00:00"),now=new Date(),number=(now.getFullYear()-start.getFullYear())*12+now.getMonth()-start.getMonth()+1;if(number<1||number>plan.totalMonths)return notify("ไม่มีงวดถัดไปให้ข้าม");if(confirm("ข้ามงวดที่ "+number+" จาก "+plan.totalMonths+" ใช่หรือไม่?"))await persist(skipInstallment(data,plan.id,number))}
  if(toggle){const id=toggle.dataset.toggle;const entries=data.entries.map(x=>x.id===id?{...x,paid:!x.paid,paymentId:undefined,transferSlipId:undefined,updatedAt:Date.now()}:x);await persist({...data,entries})}
  if(unpay){try{await persist(unpayExpense(data,unpay.dataset.unpay));notify("ยกเลิกชำระเฉพาะรายการนี้แล้ว")}catch(err){notify(err.message)}}
  if(del){if(confirm("ลบรายการนี้?"))await persist({...data,entries:data.entries.map(x=>x.id===del.dataset.delete?{...x,deletedAt:Date.now(),updatedAt:Date.now()}:x)})}
 });
-
 $("cardForm").issuer.addEventListener("input",renderCardCandidates);$("cardForm").issuer.addEventListener("change",renderCardCandidates);$("cardForm").statementMonth.addEventListener("input",renderCardCandidates);$("cardForm").statementMonth.addEventListener("change",renderCardCandidates);$("cardCandidates").addEventListener("change",updateCardTotal);
 window.addEventListener("online",()=>{if(user?.uid)syncAllData(user.uid)});
 $("cardForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),ids=[...document.querySelectorAll('[name="cardExpense"]:checked')].map(x=>x.value);try{let next=createCardPayment(data,{issuer:f.get("issuer"),statementMonth:f.get("statementMonth"),paidAt:f.get("paidAt"),paymentAmount:f.get("paymentAmount"),expenseIds:ids,reference:f.get("reference"),confirmAmountDifference:false});await persist(next);e.currentTarget.reset();$("cardCandidates").innerHTML="";notify("บันทึกการชำระแล้ว")}catch(err){if(err.message.includes("ยืนยันส่วนต่าง")&&confirm(err.message+" ต้องการยืนยันยอดต่างหรือไม่?")){try{const v=Object.fromEntries(f);await persist(createCardPayment(data,{...v,expenseIds:ids,confirmAmountDifference:true}));e.currentTarget.reset();notify("บันทึกการชำระแล้ว")}catch(x){notify(x.message)}}else notify(err.message)}});
@@ -313,7 +312,7 @@ $("exportBtn").addEventListener("click",()=>downloadBackup(data));
 $("importFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{const imported=parseBackup(await file.text());if(confirm("แทนที่ข้อมูลปัจจุบันด้วย Backup นี้?")){const now=Date.now(),markMissing=(oldList,newList)=>{const ids=new Set(newList.map(x=>x.id));return [...newList,...oldList.filter(x=>!ids.has(x.id)).map(x=>({...x,deletedAt:now,updatedAt:now}))]};const replacement={...imported,entries:markMissing(data.entries,imported.entries),templates:markMissing(data.templates,imported.templates),cardPayments:markMissing(data.cardPayments,imported.cardPayments),transferPayments:markMissing(data.transferPayments,imported.transferPayments)};await persist(replacement);notify("นำเข้า Backup แล้ว")}}catch(err){notify(err.message)}finally{e.target.value=""}});
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 onAuthStateChanged(auth,u=>{
- user=u;stopWatch();
+ user=u;stopWatch();$("registerScreen").classList.add("hidden");
  if(!u){data=createEmptyData();$("appScreen").classList.add("hidden");$("authScreen").classList.remove("hidden");return}
  $("authScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");$("accountLabel").textContent=u.email||"บัญชีผู้ใช้";data=loadLocalData(u.uid);render();startWatch(u.uid);
 });
