@@ -53,7 +53,10 @@ export function createCardPayment(data, input, createId = () => crypto.randomUUI
   const selected = candidates.filter(entry => expenseIds.includes(entry.id));
   const selectedTotal = selected.reduce((sum, entry) => sum + Number(entry.amount), 0);
   const difference = Math.round((paymentAmount - selectedTotal) * 100) / 100;
-  if (Math.abs(difference) > 0.01 && input.confirmAmountDifference !== true) {
+  if (difference < -0.01) {
+    throw new Error("ยอดชำระน้อยกว่ารายการที่เลือก กรุณาเลือกเฉพาะรายการที่ชำระจริง");
+  }
+  if (difference > 0.01 && input.confirmAmountDifference !== true) {
     throw new Error("ยอดชำระไม่เท่ากับยอดรายการที่เลือก ต้องยืนยันส่วนต่างก่อน");
   }
   const payment = {
