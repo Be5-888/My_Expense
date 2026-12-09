@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { extname, resolve, normalize } from "node:path";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 const root=resolve("v2"), types={".html":"text/html",".js":"text/javascript",".css":"text/css"};
 const server=createServer((req,res)=>{const pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);const relative=normalize(pathname==="/"?"index.html":pathname.slice(1));const path=resolve(root,relative);if(!path.startsWith(root)||!existsSync(path)){res.writeHead(404);res.end("Not found");return}res.writeHead(200,{"content-type":types[extname(path)]||"application/octet-stream"});res.end(readFileSync(path))});
@@ -64,5 +64,20 @@ try {
  await page.locator("#logoutBtn").click();await page.locator("#authScreen").waitFor({state:"visible"});await page.locator("#authEmail").fill("second@example.com");await page.locator("#authPassword").fill("password123");await page.locator("#loginBtn").click();await page.locator("#appScreen").waitFor({state:"visible"});await page.waitForFunction(()=>document.querySelector("#syncStatus")?.textContent==="ซิงค์แล้ว");await page.locator('[data-tab="expenses"]').click();assert.equal(await page.locator("#expenseList .name").filter({hasText:"Internet bill"}).count(),0);
  await page.locator("#logoutBtn").click();await page.locator("#authScreen").waitFor({state:"visible"});await page.locator("#authEmail").fill("first@example.com");await page.locator("#authPassword").fill("password123");await page.locator("#loginBtn").click();await page.locator("#appScreen").waitFor({state:"visible"});await page.waitForFunction(()=>document.querySelector("#syncStatus")?.textContent==="ซิงค์แล้ว");await page.locator('[data-tab="expenses"]').click();await page.locator("#expenseList").getByText("Internet bill",{exact:true}).waitFor();
  assert.deepEqual(errors,[],"browser runtime errors: "+errors.join("; "));const overflow=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));assert.ok(overflow.width<=overflow.viewport+2,"mobile layout should not overflow horizontally");
- console.log("Browser E2E passed: auth, expense, recurring, installments, temporary slip OCR, partial card payment, history, backup export, UID isolation, mobile layout.");
+ const safariEngine=await webkit.launch({headless:true});
+ try{
+  const safariContext=await safariEngine.newContext({viewport:{width:390,height:844}}),safariPage=await safariContext.newPage(),safariErrors=[];
+  safariPage.on("pageerror",error=>safariErrors.push(error.message));
+  await safariPage.route("https://www.gstatic.com/firebasejs/**",async route=>{const url=route.request().url(),body=url.includes("firebase-app.js")?appMock:url.includes("firebase-auth.js")?authMock:firestoreMock;await route.fulfill({status:200,contentType:"text/javascript",body})});
+  await safariPage.goto("http://127.0.0.1:"+address.port+"/",{waitUntil:"networkidle"});
+  await safariPage.locator("#authEmail").fill("webkit@example.com");await safariPage.locator("#authPassword").fill("password123");await safariPage.locator("#loginBtn").click();
+  await safariPage.locator("#appScreen").waitFor({state:"visible"});await safariPage.waitForFunction(()=>document.querySelector("#syncStatus")?.textContent==="ซิงค์แล้ว");
+  const safariDate=await safariPage.evaluate(()=>new Date().toLocaleDateString("en-CA"));
+  await safariPage.locator('#expenseForm [name="title"]').fill("WebKit smoke test");await safariPage.locator('#expenseForm [name="amount"]').fill("10");await safariPage.locator('#expenseForm [name="dueDate"]').fill(safariDate);await safariPage.locator("#expenseForm button[type=submit]").click();
+  await safariPage.locator("#expenseList").getByText("WebKit smoke test",{exact:true}).waitFor();
+  const safariOverflow=await safariPage.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));
+  assert.ok(safariOverflow.width<=safariOverflow.viewport+2,"WebKit mobile layout should not overflow");
+  assert.deepEqual(safariErrors,[],"WebKit runtime errors: "+safariErrors.join("; "));
+ }finally{await safariEngine.close()}
+ console.log("Browser E2E passed: Chromium full flows + WebKit mobile smoke, account isolation, cross-tab sync, legacy migration, OCR ambiguity/fallback, Backup/Restore.");
 } finally {if(browser)await browser.close();await new Promise(resolve=>server.close(resolve))}
