@@ -118,7 +118,7 @@ try {
  await racePage.locator("#authEmail").fill("race-first@example.com");await racePage.locator("#authPassword").fill("password123");await racePage.locator("#loginBtn").click();
  await racePage.locator("#appScreen").waitFor({state:"visible"});
  await racePage.waitForFunction(()=>globalThis.__fakeFirestore&&globalThis.__delayLegacyReads===true);
- try{await racePage.waitForFunction(()=>globalThis.__fakeFirestore?.legacyReads===1,{timeout:10000})}
+ try{await racePage.waitForFunction(()=>globalThis.__fakeFirestore?.legacyReads===2,{timeout:10000})}
  catch(error){const debug=await racePage.evaluate(()=>({delay:globalThis.__delayLegacyReads,firestore:!!globalThis.__fakeFirestore,legacyReads:globalThis.__fakeFirestore?.legacyReads,watchers:globalThis.__fakeFirestore?.watchers?.size,status:document.querySelector("#syncStatus")?.textContent,authError:document.querySelector("#authError")?.textContent}));throw new Error("Legacy read race did not start: "+JSON.stringify(debug))}
  await racePage.locator("#logoutBtn").click();await racePage.locator("#authScreen").waitFor({state:"visible"});
  await racePage.locator("#authEmail").fill("race-second@example.com");await racePage.locator("#authPassword").fill("password123");await racePage.locator("#loginBtn").click();
