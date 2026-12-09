@@ -202,7 +202,7 @@ function startWatch(uid){
     const cloud=fromFirestoreCollections(remoteCollections);
     const merged=mergeCloudAndLocal(data,cloud);
     if(JSON.stringify(merged.data)!==JSON.stringify(data)){data=merged.data;saveLocalData(uid,data);render()}
-    if(merged.needsUpload)await syncAllData(uid);
+    if(merged.needsUpload)scheduleFullSync(uid);
    }
   },err=>{console.error(err);setStatus("เชื่อมต่อไม่ได้");notify("ซิงค์ข้อมูลไม่ได้: "+err.message)}));
  }
