@@ -28,7 +28,7 @@ input[type="date"]{display:block!important;box-sizing:border-box!important;width
   <div class="stat"><span class="muted">รายการค้าง</span><strong id="unpaidCount">0</strong></div>
  </div>
  <nav class="tabs" id="tabs">
-  <button data-tab="expenses" class="active">รายจ่าย</button><button data-tab="plans">รายการประจำ/ผ่อน</button><button data-tab="card">ชำระบัตรเครดิต</button><button data-tab="slip">สลิปโอนเงิน</button><button data-tab="history">ประวัติชำระ</button><button data-tab="backup">สำรองข้อมูล</button>
+  <button data-tab="expenses" class="active">รายจ่าย</button><button data-tab="card">ชำระบัตรเครดิต</button><button data-tab="slip">สลิปโอนเงิน</button><button data-tab="history">ประวัติชำระ</button><button data-tab="backup">สำรองข้อมูล</button>
  </nav>
  <main>
   <section id="tab-expenses">
@@ -38,25 +38,12 @@ input[type="date"]{display:block!important;box-sizing:border-box!important;width
     <div class="field date-field"><label>วันที่</label><input name="dueDate" type="date" required></div>
     <div class="field"><label>หมวดหมู่</label><select name="category" class="customChoice" data-kind="category"><option value="">เลือกหมวดหมู่…</option></select></div>
     <div class="field"><label>ธนาคาร/ผู้ออกบัตร (ถ้ามี)</label><select name="bank" id="expenseBank" class="customChoice" data-kind="bank"><option value="">เลือกธนาคาร/ผู้ออกบัตร…</option></select></div>
-    <div class="field full"><label>ประเภท</label><select name="kind"><option value="normal">รายจ่ายทั่วไป</option><option value="credit">รายจ่ายบัตรเครดิต</option></select></div>
+    <div class="field full"><label>ประเภทรายการ</label><select name="entryType" id="entryType"><option value="normal">รายจ่ายทั่วไป</option><option value="credit">รายจ่ายบัตรเครดิต</option><option value="recurring">รายการประจำ</option><option value="installment">รายการผ่อน</option></select></div>
     <div class="field full hidden" id="creditNote"><p class="note">เลือกรายการนี้เป็นรายจ่ายบัตรเครดิต แล้วเลือกผู้ออกบัตรเพื่อใช้ในหน้าชำระบัตร</p></div>
+    <div class="field full hidden" id="monthsField"><label id="monthsLabel">จำนวนเดือน</label><input name="months" id="monthsInput" type="number" min="1" max="360" step="1" placeholder="จำนวนเดือน"></div>
     <div class="field full"><button type="submit">บันทึกรายจ่าย</button></div>
    </form></div>
    <div class="panel"><div class="tablehead"><h2>รายการรายจ่าย</h2><select id="expenseFilter" style="width:auto"><option value="all">ทั้งหมด</option><option value="unpaid">ยังไม่ชำระ</option><option value="paid">ชำระแล้ว</option></select></div><div id="expenseList" class="list"></div></div>
-  </section>
-  <section id="tab-plans" class="hidden">
-   <div class="panel"><h2>สร้างรายการประจำ</h2><form id="recurringForm" class="grid">
-    <div class="field full"><label>ชื่อรายการ</label><input name="title" required></div><div class="field"><label>ยอดต่อเดือน</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>เริ่มวันที่</label><input name="startDate" type="date" required></div>
-    <div class="field"><label>หมวดหมู่</label><select name="category" class="customChoice" data-kind="category"><option value="">เลือกหมวดหมู่…</option></select></div><div class="field"><label>ธนาคาร/บัตร</label><select name="bank" class="bankSelect customChoice" data-kind="bank"><option value="">เลือกธนาคาร/บัตร…</option></select></div>
-    <div class="field full"><label>ระยะเวลา</label><select name="durationMonths"><option value="0">ไม่สิ้นสุด</option><option value="3">3 เดือน</option><option value="6">6 เดือน</option><option value="12">12 เดือน</option><option value="24">24 เดือน</option><option value="36">36 เดือน</option><option value="custom">กำหนดเอง</option></select><input name="customDuration" class="hidden" type="number" min="1" max="360" placeholder="จำนวนเดือน"></div>
-    <div class="field full"><button type="submit">สร้างรายการประจำ</button></div>
-   </form></div>
-   <div class="panel"><h2>สร้างแผนผ่อน</h2><form id="installmentForm" class="grid">
-    <div class="field full"><label>ชื่อรายการ</label><input name="title" required></div><div class="field"><label>ยอดต่องวด</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>เริ่มงวดแรก</label><input name="startDate" type="date" required></div>
-    <div class="field"><label>จำนวนงวดทั้งหมด</label><input name="totalMonths" type="number" min="1" max="120" required></div><div class="field"><label>หมวดหมู่</label><select name="category" class="customChoice" data-kind="category"><option value="">เลือกหมวดหมู่…</option></select></div>
-    <div class="field"><label>ธนาคาร/บัตร</label><select name="bank" class="bankSelect customChoice" data-kind="bank"><option value="">เลือกธนาคาร/บัตร…</option></select></div><div class="field full"><button type="submit">สร้างแผนผ่อน</button></div>
-   </form></div>
-   <div class="panel"><h2>รายการประจำและแผนผ่อน</h2><div id="planList" class="list"></div></div>
   </section>
   <section id="tab-card" class="hidden"><div class="panel"><h2>บันทึกชำระบัตรเครดิต</h2><form id="cardForm" class="grid">
    <div class="field"><label>ธนาคาร/ผู้ออกบัตร</label><select name="issuer" class="bankSelect customChoice" data-kind="bank" required><option value="">เลือกธนาคาร/ผู้ออกบัตร…</option></select></div><div class="field"><label>รอบบิล (เดือน)</label><input name="statementMonth" type="month" required></div>
@@ -238,18 +225,37 @@ function startWatch(uid){
 function showTab(tab){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!=="tab-"+tab));}
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
 $("expenseFilter").addEventListener("change",render);
-$("expenseBank").addEventListener("change",()=>{$("creditNote").classList.toggle("hidden",$("expenseForm").kind.value!=="credit")});
-$("expenseForm").kind.addEventListener("change",()=>{$("creditNote").classList.toggle("hidden",$("expenseForm").kind.value!=="credit")});
-$("expenseForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{let next=addExpense(data,Object.fromEntries(f));if(f.get("kind")==="credit"&&!f.get("bank"))throw Error("กรุณาเลือกผู้ออกบัตร");if(f.get("category"))next=addCustomCategory(next,f.get("category"));await persist(next);e.currentTarget.reset();$("expenseForm").elements.dueDate.value=today();notify("บันทึกรายจ่ายแล้ว")}catch(err){notify(err.message)}});
-$("expenseList").addEventListener("click",async e=>{const toggle=e.target.closest("[data-toggle]"),unpay=e.target.closest("[data-unpay]"),del=e.target.closest("[data-delete]");if(toggle){const id=toggle.dataset.toggle;const entries=data.entries.map(x=>x.id===id?{...x,paid:!x.paid,paymentId:undefined,transferSlipId:undefined,updatedAt:Date.now()}:x);await persist({...data,entries})}if(unpay){try{await persist(unpayExpense(data,unpay.dataset.unpay));notify("ยกเลิกชำระเฉพาะรายการนี้แล้ว")}catch(err){notify(err.message)}}if(del){if(confirm("ลบรายการนี้?"))await persist({...data,entries:data.entries.map(x=>x.id===del.dataset.delete?{...x,deletedAt:Date.now(),updatedAt:Date.now()}:x)})}});
-$("recurringForm").durationMonths.addEventListener("change",e=>$("recurringForm").customDuration.classList.toggle("hidden",e.target.value!=="custom"));
-$("recurringForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),v=Object.fromEntries(f);if(v.durationMonths==="custom"&&(!/^\\d+$/.test(v.customDuration)||Number(v.customDuration)<1||Number(v.customDuration)>360)){notify("กรุณากำหนดระยะเวลา 1–360 เดือน");return}v.durationMonths=v.durationMonths==="custom"?v.customDuration:v.durationMonths;try{let next=addRecurringTemplate(data,v);if(v.category)next=addCustomCategory(next,v.category);const generated=generateCurrentMonthEntries(next.templates,next.entries,new Date());next.entries=[...next.entries,...generated];await persist(next);e.currentTarget.reset();notify("สร้างรายการประจำแล้ว")}catch(err){notify(err.message)}});
-$("installmentForm").addEventListener("submit",async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));try{let next=addInstallmentPlan(data,v);if(v.category)next=addCustomCategory(next,v.category);next.entries=[...next.entries,...generateCurrentMonthEntries(next.templates,next.entries,new Date())];await persist(next);e.currentTarget.reset();notify("สร้างแผนผ่อนแล้ว")}catch(err){notify(err.message)}});
-$("planList").addEventListener("click",async e=>{
- const stop=e.target.closest("[data-stop]"),skip=e.target.closest("[data-skip]");
- if(stop)await persist(stopRecurringTemplate(data,stop.dataset.stop));
- if(skip){const plan=data.templates.find(t=>t.id===skip.dataset.skip);if(!plan)return;const start=new Date(plan.startDate+"T12:00:00"),now=new Date(),number=(now.getFullYear()-start.getFullYear())*12+now.getMonth()-start.getMonth()+1;if(number<1||number>plan.totalMonths)return notify("ไม่มีงวดถัดไปให้ข้าม");if(confirm("ข้ามงวดที่ "+number+" จาก "+plan.totalMonths+" ใช่หรือไม่?"))await persist(skipInstallment(data,plan.id,number))}
+function updateExpenseTypeFields(){
+ const type=$("entryType").value;
+ $("creditNote").classList.toggle("hidden",type!=="credit");
+ $("monthsField").classList.toggle("hidden",type!=="recurring"&&type!=="installment");
+ $("monthsInput").required=type==="recurring"||type==="installment";
+ $("monthsInput").max=type==="installment"?"120":"360";
+ $("monthsLabel").textContent=type==="installment"?"จำนวนงวดทั้งหมด":"จำนวนเดือน";
+}
+$("entryType").addEventListener("change",updateExpenseTypeFields);
+$("expenseForm").addEventListener("submit",async e=>{
+ e.preventDefault();const f=new FormData(e.currentTarget),v=Object.fromEntries(f),type=v.entryType;
+ try{
+  let next;
+  if(type==="recurring"){
+   if(!/^\\d+$/.test(v.months)||Number(v.months)<1||Number(v.months)>360)throw Error("กรุณาระบุจำนวนเดือน 1–360");
+   next=addRecurringTemplate(data,{...v,startDate:v.dueDate,durationMonths:v.months});
+   const generated=generateCurrentMonthEntries(next.templates,next.entries,new Date());next.entries=[...next.entries,...generated];
+  }else if(type==="installment"){
+   if(!/^\\d+$/.test(v.months)||Number(v.months)<1||Number(v.months)>120)throw Error("กรุณาระบุจำนวนงวด 1–120");
+   next=addInstallmentPlan(data,{...v,startDate:v.dueDate,totalMonths:v.months});
+   next.entries=[...next.entries,...generateCurrentMonthEntries(next.templates,next.entries,new Date())];
+  }else{
+   next=addExpense(data,{...v,kind:type==="credit"?"credit":"normal"});
+   if(type==="credit"&&!v.bank)throw Error("กรุณาเลือกผู้ออกบัตร");
+  }
+  if(v.category)next=addCustomCategory(next,v.category);
+  await persist(next);e.currentTarget.reset();$("expenseForm").elements.dueDate.value=today();updateExpenseTypeFields();notify(type==="recurring"?"สร้างรายการประจำแล้ว":type==="installment"?"สร้างรายการผ่อนแล้ว":"บันทึกรายจ่ายแล้ว");
+ }catch(err){notify(err.message)}
 });
+$("expenseList").addEventListener("click",async e=>{const toggle=e.target.closest("[data-toggle]"),unpay=e.target.closest("[data-unpay]"),del=e.target.closest("[data-delete]");if(toggle){const id=toggle.dataset.toggle;const entries=data.entries.map(x=>x.id===id?{...x,paid:!x.paid,paymentId:undefined,transferSlipId:undefined,updatedAt:Date.now()}:x);await persist({...data,entries})}if(unpay){try{await persist(unpayExpense(data,unpay.dataset.unpay));notify("ยกเลิกชำระเฉพาะรายการนี้แล้ว")}catch(err){notify(err.message)}}if(del){if(confirm("ลบรายการนี้?"))await persist({...data,entries:data.entries.map(x=>x.id===del.dataset.delete?{...x,deletedAt:Date.now(),updatedAt:Date.now()}:x)})}});
+
 $("cardForm").issuer.addEventListener("input",renderCardCandidates);$("cardForm").issuer.addEventListener("change",renderCardCandidates);$("cardForm").statementMonth.addEventListener("input",renderCardCandidates);$("cardForm").statementMonth.addEventListener("change",renderCardCandidates);$("cardCandidates").addEventListener("change",updateCardTotal);
 window.addEventListener("online",()=>{if(user?.uid)syncAllData(user.uid)});
 $("cardForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),ids=[...document.querySelectorAll('[name="cardExpense"]:checked')].map(x=>x.value);try{let next=createCardPayment(data,{issuer:f.get("issuer"),statementMonth:f.get("statementMonth"),paidAt:f.get("paidAt"),paymentAmount:f.get("paymentAmount"),expenseIds:ids,reference:f.get("reference"),confirmAmountDifference:false});await persist(next);e.currentTarget.reset();$("cardCandidates").innerHTML="";notify("บันทึกการชำระแล้ว")}catch(err){if(err.message.includes("ยืนยันส่วนต่าง")&&confirm(err.message+" ต้องการยืนยันยอดต่างหรือไม่?")){try{const v=Object.fromEntries(f);await persist(createCardPayment(data,{...v,expenseIds:ids,confirmAmountDifference:true}));e.currentTarget.reset();notify("บันทึกการชำระแล้ว")}catch(x){notify(x.message)}}else notify(err.message)}});
@@ -284,8 +290,7 @@ onAuthStateChanged(auth,u=>{
  if(!u){data=createEmptyData();$("appScreen").classList.add("hidden");$("authScreen").classList.remove("hidden");return}
  $("authScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");$("accountLabel").textContent=u.email||"บัญชีผู้ใช้";data=loadLocalData(u.uid);render();startWatch(u.uid);
 });
-$("expenseForm").elements.dueDate.value=today();
-$("recurringForm").elements.startDate.value=today();$("installmentForm").elements.startDate.value=today();
+$("expenseForm").elements.dueDate.value=today();updateExpenseTypeFields();
 $("cardForm").elements.paidAt.value=today();$("cardForm").elements.statementMonth.value=today().slice(0,7);
 </script>
 </body></html>
