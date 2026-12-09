@@ -90,6 +90,7 @@ test("Firestore restore never rehydrates temporary slip images from local state"
 import { createTemporarySlipSession, processTemporarySlip } from "../data/temporary-slip.js";
 import { extractSlipAmounts } from "../data/slip-ocr.js";
 import { userCollection, putUserRecord, removeUserRecord, watchAllUserCollections } from "../data/firestore-store.js";
+import { generateCurrentMonthEntries } from "../data/recurrence.js";
 
 test("temporary slip session releases file reference and preview URL once", () => {
   const file = { name: "slip.jpg" };
@@ -230,4 +231,27 @@ test("Firestore collection watchers can be stopped together", () => {
   assert.ok(subscriptions.every(path => path.startsWith("users/uid-456/")));
   stop();
   assert.equal(subscriptions.filter(path => path.startsWith("stopped:")).length, 6);
+});
+
+
+test("recurring templates generate only current and future items, without duplicates", () => {
+  const templates = [
+    { id: "r1", title: "Rent", amount: 9000, startDate: "2026-12-15", day: 15, durationMonths: 3 },
+    { id: "past", title: "Old bill", amount: 100, startDate: "2026-12-01", day: 1, durationMonths: 0 },
+    { id: "future", title: "Future plan", amount: 200, startDate: "2027-01-01", day: 1, durationMonths: 0 }
+  ];
+  const created = generateCurrentMonthEntries(templates, [], new Date(2026, 11, 9, 12), () => "new-id");
+  assert.equal(created.length, 1);
+  assert.equal(created[0].dueDate, "2026-12-15");
+  assert.equal(created[0].recurringKey, "r1:2026-12");
+  assert.deepEqual(generateCurrentMonthEntries(templates, created, new Date(2026, 11, 9, 12)), []);
+});
+
+test("installment generation tracks current installment and fixed total", () => {
+  const template = { id: "i1", type: "installment", title: "Laptop", amount: 3000, startDate: "2026-10-31", totalMonths: 3 };
+  const created = generateCurrentMonthEntries([template], [], new Date(2026, 11, 9, 12), () => "installment-id");
+  assert.equal(created.length, 1);
+  assert.equal(created[0].dueDate, "2026-12-31");
+  assert.equal(created[0].installmentNumber, 3);
+  assert.equal(created[0].installmentTotal, 3);
 });
