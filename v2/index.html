@@ -103,7 +103,7 @@ const firebaseConfig = {
 };
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const banks=["กสิกรไทย (KBank)","ไทยพาณิชย์ (SCB)","กรุงเทพ (BBL)","กรุงไทย (KTB)","กรุงศรีอยุธยา (BAY)","ทหารไทยธนชาต (ttb)","ออมสิน (GSB)","ซีไอเอ็มบี ไทย (CIMB)","ยูโอบี (UOB)","เกียรตินาคินภัทร (KKP)","ธนาคารอื่น"];
-let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},activeTab="expenses",selectedTransfer=null,ocrAmounts=[],syncing=false,toastTimer,initialized=false,fullSyncPromise=null;
+let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},activeTab="expenses",selectedTransfer=null,ocrAmounts=[],syncing=false,toastTimer,initialized=false,fullSyncPromise=null,fullSyncScheduled=false;
 const $=id=>document.getElementById(id), money=n=>"฿"+Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2}), today=()=>new Date().toLocaleDateString("en-CA");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function notify(message){$("toast").textContent=message;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),2800)}
@@ -144,6 +144,11 @@ async function syncAllData(uid=user?.uid){
  })();
  try{await fullSyncPromise}finally{fullSyncPromise=null}
 }
+function scheduleFullSync(uid){
+ if(fullSyncScheduled)return;
+ fullSyncScheduled=true;
+ setTimeout(()=>{fullSyncScheduled=false;if(user?.uid===uid)syncAllData(uid)},80);
+}
 async function persist(next){
  if(!user?.uid)return;
  const previous=data;
@@ -167,7 +172,7 @@ function startWatch(uid){
     const cloud=fromFirestoreCollections(remoteCollections);
     const local=loadLocalData(uid);
     const hasCloud=Object.values(remoteCollections).some(a=>a.length);
-    if(hasCloud){const merged=mergeCloudAndLocal(local,cloud);data=merged.data;saveLocalData(uid,data);render();if(merged.needsUpload)await syncAllData(uid)}
+    if(hasCloud){const merged=mergeCloudAndLocal(local,cloud);data=merged.data;saveLocalData(uid,data);render();if(merged.needsUpload)scheduleFullSync(uid)}
     else {
      const [oldPreview,oldApp]=await Promise.all([
       getDoc(doc(db,"users",uid,"previewData","main")),
