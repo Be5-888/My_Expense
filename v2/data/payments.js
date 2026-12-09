@@ -3,11 +3,11 @@ const uniqueIds = values => [...new Set(Array.isArray(values) ? values.filter(Bo
 
 function requireDate(value, label) {
   const text = String(value || "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new Error(`${label} วันที่ไม่ถูกต้อง`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new Error(`${label}ไม่ถูกต้อง`);
   const [year, month, day] = text.split("-").map(Number);
   const date = new Date(year, month - 1, day);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-    throw new Error(`${label} วันที่ไม่ถูกต้อง`);
+    throw new Error(`${label}ไม่ถูกต้อง`);
   }
   return text;
 }
