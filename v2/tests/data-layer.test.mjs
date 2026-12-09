@@ -159,3 +159,20 @@ test("local storage never writes temporary image payloads and scrubs legacy loca
   assert.equal(store.get(key).includes("base64"), false);
   delete globalThis.localStorage;
 });
+
+
+test("temporary slip cleanup clears the selected input and preview element", () => {
+  const inputElement = { value: "fakepath/slip.jpg" };
+  const attributes = new Set(["src"]);
+  const previewElement = { removeAttribute: name => attributes.delete(name), set src(value) { this.url = value; } };
+  const session = createTemporarySlipSession({ name: "slip.jpg" }, {
+    createUrl: () => "blob:preview",
+    revokeUrl: () => {},
+    inputElement,
+    previewElement
+  });
+  assert.equal(previewElement.url, "blob:preview");
+  session.dispose();
+  assert.equal(inputElement.value, "");
+  assert.equal(attributes.has("src"), false);
+});
