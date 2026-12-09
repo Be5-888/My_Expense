@@ -18,6 +18,11 @@ try {
  await page.route("https://www.gstatic.com/firebasejs/**",async route=>{const url=route.request().url(),body=url.includes("firebase-app.js")?appMock:url.includes("firebase-auth.js")?authMock:firestoreMock;await route.fulfill({status:200,contentType:"text/javascript",body})});
  await page.addInitScript(ocrMock);
  await page.addInitScript(() => localStorage.setItem('__fakeFirestoreDocs', JSON.stringify([["users/first@example.com/previewData/main", { entries: [{ id: "legacy-cloud", title: "Legacy cloud item", amount: 88, dueDate: "2026-12-09", category: "ทั่วไป", bank: "" }], templates: [], cardPayments: [], transferPayments: [], categories: [], settings: {} }]])));
+ await page.addInitScript(() => localStorage.setItem('myExpenses.v2.user.first@example.com', JSON.stringify({
+  schemaVersion: 1,
+  entries: [{ id: "local-only", title: "Local-only item", amount: 77, dueDate: "2026-12-09", category: "ทั่วไป", bank: "", paymentMethod: "other", createdAt: 2, updatedAt: 2 }],
+  templates: [], cardPayments: [], transferPayments: [], categories: [], settings: {}
+ })));
  await page.route(/https:\/\/(?:cdn\.jsdelivr\.net|unpkg\.com)\/(?:npm\/)?tesseract\.js@5\/dist\/tesseract\.min\.js/,route=>route.fulfill({status:200,contentType:"text/javascript",body:ocrMock}));
  await page.goto("http://127.0.0.1:"+address.port+"/",{waitUntil:"networkidle"});
  assert.equal(await page.locator("#tab-slip").isVisible(),false,"slip tab must be hidden before selection");
@@ -25,6 +30,7 @@ try {
  assert.equal(await page.locator("#authScreen").isVisible(),true);
  await page.locator("#authEmail").fill("first@example.com");await page.locator("#authPassword").fill("password123");await page.locator("#loginBtn").click();
  await page.locator("#appScreen").waitFor({state:"visible"});await page.waitForFunction(()=>document.querySelector("#syncStatus")?.textContent==="ซิงค์แล้ว");await page.locator("#expenseList").getByText("Legacy cloud item",{exact:true}).waitFor();
+ await page.locator("#expenseList").getByText("Local-only item",{exact:true}).waitFor();
  const today=await page.evaluate(()=>new Date().toLocaleDateString("en-CA"));
  await page.locator('#expenseForm [name="title"]').fill("Internet bill");await page.locator('#expenseForm [name="amount"]').fill("99");await page.locator('#expenseForm [name="dueDate"]').fill(today);await page.locator('#expenseForm [name="category"]').fill("Utilities");await page.locator("#expenseForm button[type=submit]").click();await page.getByText("Internet bill",{exact:true}).waitFor();
  await page.locator('#expenseForm [name="title"]').fill("Credit card coffee");await page.locator('#expenseForm [name="amount"]').fill("500");await page.locator('#expenseForm [name="dueDate"]').fill(today);await page.locator('#expenseForm [name="category"]').fill("Food");await page.locator('#expenseForm [name="kind"]').selectOption("credit");await page.locator('#expenseForm [name="bank"]').selectOption("กสิกรไทย (KBank)");await page.locator("#expenseForm button[type=submit]").click();await page.getByText("Credit card coffee",{exact:true}).waitFor();
