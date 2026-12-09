@@ -36,7 +36,7 @@ input[type="date"]{display:block!important;box-sizing:border-box!important;width
   <div class="stat"><span class="muted">รายการค้าง</span><strong id="unpaidCount">0</strong></div>
  </div>
  <nav class="tabs" id="tabs">
-  <button data-tab="expenses" class="active">รายจ่าย</button><button data-tab="card">ชำระบัตรเครดิต</button><button data-tab="slip">สลิปโอนเงิน</button><button data-tab="history">ประวัติชำระ</button><button data-tab="backup">สำรองข้อมูล</button>
+  <button data-tab="expenses" class="active">รายจ่าย</button><button data-tab="card">ชำระบัตรเครดิต</button><button data-tab="history">ประวัติชำระ</button><button data-tab="backup">สำรองข้อมูล</button>
  </nav>
  <main>
   <section id="tab-expenses">
@@ -56,22 +56,11 @@ input[type="date"]{display:block!important;box-sizing:border-box!important;width
   <section id="tab-card" class="hidden"><div class="panel"><h2>บันทึกชำระบัตรเครดิต</h2><form id="cardForm" class="grid">
    <div class="field"><label>ธนาคาร/ผู้ออกบัตร</label><select name="issuer" class="bankSelect customChoice" data-kind="bank" required><option value="">เลือกธนาคาร/ผู้ออกบัตร…</option></select></div><div class="field"><label>รอบบิล (เดือน)</label><input name="statementMonth" type="month" required></div>
    <div class="field"><label>วันที่ชำระ</label><input name="paidAt" type="date" required></div><div class="field"><label>ยอดชำระตามใบแจ้งหนี้</label><input name="paymentAmount" type="number" min=".01" step=".01" required></div>
+   <div class="field full"><label>แนบสลิปการชำระบัตรเครดิต (ถ้ามี)</label><input id="cardSlipFile" type="file" accept="image/*"><div class="actions"><button id="cardOcrBtn" type="button" class="secondary">อ่านยอดจากสลิป</button></div><p id="cardOcrStatus" class="note">แนบสลิปเพื่ออ่านยอด ระบบจะนำยอดมาใส่ในช่องยอดชำระด้านบน จากนั้นเลือกรายการที่ต้องการตัดชำระ</p><div id="cardOcrResult" class="hidden"><label>เลือกยอดที่ OCR อ่านได้</label><select id="cardOcrAmount"><option value="">เลือกยอดเงิน</option></select></div></div>
    <div class="field full"><label>เลขอ้างอิง (ถ้ามี)</label><input name="reference"></div>
    <div class="field full"><h3>เลือกรายการที่ชำระจริง</h3><div id="cardCandidates" class="list empty">เลือกบัตรและรอบบิลก่อน</div></div>
    <div class="field full"><div id="cardSelectedTotal" class="muted">ยอดรายการที่เลือก: ฿0.00</div><button type="submit">ยืนยันการชำระรายการที่เลือก</button></div>
   </form></div></section>
-  <section id="tab-slip" class="hidden">
-   <div class="panel"><h2>ตรวจสอบสลิปโอนเงิน</h2><p class="note">รูปจะถูกใช้ชั่วคราวเพื่ออ่านยอดด้วย OCR เท่านั้น ไม่อัปโหลดและไม่เก็บไว้ในอุปกรณ์หรือ Backup หลังอ่านเสร็จ</p>
-    <div class="field"><label>เลือกรูปจากเครื่องหรือถ่ายภาพ</label><input id="slipFile" type="file" accept="image/*"></div>
-    <div class="actions"><button id="ocrBtn">อ่านยอดจากสลิป</button></div><p id="ocrStatus" class="muted"></p><div id="ocrResult" class="hidden">
-     <div class="field"><label>เลือกยอดเงินที่อ่านได้ (ตรวจสอบกับสลิปก่อน)</label><select id="ocrAmount"></select></div>
-     <div class="field" style="margin-top:10px"><label>ยอดเงิน (กรอกเองได้หาก OCR อ่านไม่พบ)</label><input id="manualTransferAmount" type="number" min=".01" step=".01" placeholder="ระบุยอดเงินจากสลิป"></div>
-     <div class="field" style="margin-top:10px"><label>วันที่โอน</label><input id="transferDate" type="date"></div>
-     <div class="field" style="margin-top:10px"><label>เลือกจับคู่กับรายการที่ค้างชำระ</label><div id="transferCandidates" class="list"></div></div>
-     <div class="actions"><button id="confirmTransfer">ยืนยันการจับคู่</button><button id="cancelTransfer" class="secondary">ยกเลิก</button></div>
-    </div>
-   </div>
-  </section>
   <section id="tab-history" class="hidden"><div class="panel"><h2>ประวัติการชำระ</h2><div id="historyList" class="list"></div></div></section>
   <section id="tab-backup" class="hidden"><div class="panel"><h2>Backup / Restore</h2><p class="note">สำรองเฉพาะข้อมูลรายจ่ายและประวัติ ไม่รวมรูปสลิป</p><div class="actions"><button id="exportBtn">ดาวน์โหลด Backup JSON</button><label class="secondary" style="padding:11px 15px;border-radius:12px;font-weight:600;cursor:pointer">นำเข้า Backup<input id="importFile" type="file" accept="application/json,.json" hidden></label></div><p class="note">การนำเข้าจะแทนที่ข้อมูลของบัญชีที่เข้าสู่ระบบอยู่เท่านั้น</p></div></section>
  </main>
@@ -103,7 +92,7 @@ import { createBackup, parseBackup, downloadBackup, removeTemporarySlipData } fr
 import { toFirestoreCollections, fromFirestoreCollections } from "./data/firestore-mapping.js";
 import { addExpense, addRecurringTemplate, addInstallmentPlan, stopRecurringTemplate, addCustomCategory } from "./data/expense-service.js";
 import { generateCurrentMonthEntries } from "./data/recurrence.js";
-import { getCardPaymentCandidates, createCardPayment, reverseCardPayment, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment, unpayExpense } from "./data/payments.js";
+import { getCardPaymentCandidates, createCardPayment, reverseCardPayment, reverseTransferSlipPayment, unpayExpense } from "./data/payments.js";
 import { processSlipImage } from "./data/slip-ocr.js";
 import { mergeCloudAndLocal, diffFirestoreCollections } from "./data/sync-merge.js";
 
@@ -296,25 +285,25 @@ $("expenseList").addEventListener("click",async e=>{
 $("cardForm").issuer.addEventListener("input",renderCardCandidates);$("cardForm").issuer.addEventListener("change",renderCardCandidates);$("cardForm").statementMonth.addEventListener("input",renderCardCandidates);$("cardForm").statementMonth.addEventListener("change",renderCardCandidates);$("cardCandidates").addEventListener("change",updateCardTotal);
 window.addEventListener("online",()=>{if(user?.uid)syncAllData(user.uid)});
 $("cardForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),ids=[...document.querySelectorAll('[name="cardExpense"]:checked')].map(x=>x.value);try{let next=createCardPayment(data,{issuer:f.get("issuer"),statementMonth:f.get("statementMonth"),paidAt:f.get("paidAt"),paymentAmount:f.get("paymentAmount"),expenseIds:ids,reference:f.get("reference"),confirmAmountDifference:false});await persist(next);e.currentTarget.reset();$("cardCandidates").innerHTML="";notify("บันทึกการชำระแล้ว")}catch(err){if(err.message.includes("ยืนยันส่วนต่าง")&&confirm(err.message+" ต้องการยืนยันยอดต่างหรือไม่?")){try{const v=Object.fromEntries(f);await persist(createCardPayment(data,{...v,expenseIds:ids,confirmAmountDifference:true}));e.currentTarget.reset();notify("บันทึกการชำระแล้ว")}catch(x){notify(x.message)}}else notify(err.message)}});
-$("ocrBtn").addEventListener("click",async()=>{
- const input=$("slipFile"),file=input.files?.[0];if(!file){notify("กรุณาเลือกรูปสลิป");return}
- $("ocrBtn").disabled=true;$("ocrStatus").textContent="กำลังอ่านสลิป…";$("ocrResult").classList.add("hidden");
+$("cardOcrBtn").addEventListener("click",async()=>{
+ const input=$("cardSlipFile"),file=input.files?.[0];if(!file){notify("กรุณาแนบรูปสลิป");return}
+ $("cardOcrBtn").disabled=true;$("cardOcrStatus").textContent="กำลังอ่านสลิป…";$("cardOcrResult").classList.add("hidden");
  try{
-  const result=await processSlipImage(file,{inputElement:input,onProgress:m=>{$("ocrStatus").textContent=m.status==="recognizing text"?"กำลังอ่านข้อความ "+Math.round((m.progress||0)*100)+"%":"กำลังเตรียม OCR…"}});
-  ocrAmounts=result.amountCandidates;$("manualTransferAmount").value=result.amountCandidates.length===1?String(result.amountCandidates[0]):"";if(result.amountCandidates.length>1)$("ocrAmount").value="";$("ocrStatus").textContent=result.amountCandidates.length?"อ่านเสร็จแล้ว โปรดตรวจสอบยอดก่อนยืนยัน":"อ่านไม่พบยอดที่ระบุชัดเจน กรุณากรอกยอดเองในขั้นตอนจับคู่";
-  const select=$("ocrAmount");select.innerHTML=(ocrAmounts.length>1?'<option value="">เลือกยอดเงิน</option>':"")+ocrAmounts.map(x=>'<option value="'+x+'">'+money(x)+'</option>').join("");if(!ocrAmounts.length)select.innerHTML='<option value="">ไม่พบยอดเงิน</option>';
-  $("ocrResult").classList.remove("hidden");$("transferDate").value=today();renderTransferCandidates();
- }catch(err){$("ocrStatus").textContent="OCR ไม่สำเร็จ: "+(err?.message||String(err));$("ocrAmount").innerHTML='<option value="">กรอกยอดเงินเอง</option>';$("manualTransferAmount").value="";$("transferDate").value=today();$("ocrResult").classList.remove("hidden");renderTransferCandidates();notify("OCR ไม่สำเร็จ สามารถกรอกยอดเงินเองได้")}
- finally{$("ocrBtn").disabled=false;input.value=""}
+  const result=await processSlipImage(file,{inputElement:input,onProgress:m=>{$("cardOcrStatus").textContent=m.status==="recognizing text"?"กำลังอ่านข้อความ "+Math.round((m.progress||0)*100)+"%":"กำลังเตรียม OCR…"}});
+  ocrAmounts=result.amountCandidates||[];
+  const select=$("cardOcrAmount");
+  select.innerHTML=(ocrAmounts.length>1?'<option value="">เลือกยอดเงิน</option>':"")+ocrAmounts.map(x=>'<option value="'+x+'">'+money(x)+'</option>').join("");
+  if(ocrAmounts.length===1){$("cardForm").elements.paymentAmount.value=String(ocrAmounts[0]);select.value=String(ocrAmounts[0]);}
+  else if(ocrAmounts.length>1){$("cardForm").elements.paymentAmount.value="";select.value="";}
+  else{$("cardOcrStatus").textContent="อ่านไม่พบยอดที่ชัดเจน กรุณากรอกยอดชำระเองในช่องด้านบน";}
+  if(ocrAmounts.length)$("cardOcrStatus").textContent="อ่านยอดได้แล้ว โปรดตรวจสอบยอดกับสลิปก่อนยืนยัน";
+  $("cardOcrResult").classList.toggle("hidden",ocrAmounts.length<=1);
+ }catch(err){
+  $("cardOcrStatus").textContent="OCR ไม่สำเร็จ: "+(err?.message||String(err))+" กรุณากรอกยอดชำระเอง";
+  $("cardOcrResult").classList.add("hidden");notify("อ่านสลิปไม่สำเร็จ สามารถกรอกยอดเองได้");
+ }finally{$("cardOcrBtn").disabled=false;input.value=""}
 });
-function renderTransferCandidates(){
- const amount=Number($("manualTransferAmount").value || $("ocrAmount").value),items=getTransferSlipCandidates(data,amount);
- $("transferCandidates").innerHTML=items.length?items.map(x=>'<label class="checkrow"><input type="radio" name="transferExpense" value="'+safe(x.id)+'"><span style="flex:1">'+safe(x.title)+' · '+safe(x.dueDate)+'</span><b>'+money(x.amount)+'</b></label>').join(""):'<div class="empty">ไม่พบรายการค้างที่มียอดตรงกัน กรุณาตรวจสอบยอดหรือบันทึกรายจ่ายก่อน</div>';
-}
-$("ocrAmount").addEventListener("change",()=>{if($("ocrAmount").value)$("manualTransferAmount").value=$("ocrAmount").value;renderTransferCandidates()});
-$("manualTransferAmount").addEventListener("input",renderTransferCandidates);
-$("confirmTransfer").addEventListener("click",async()=>{const amount=Number($("manualTransferAmount").value || $("ocrAmount").value),expenseId=document.querySelector('[name="transferExpense"]:checked')?.value;try{if(!expenseId)throw Error("กรุณาเลือกรายการด้วยตนเอง");await persist(createTransferSlipPayment(data,{amount,expenseId,paidAt:$("transferDate").value}));$("ocrResult").classList.add("hidden");$("ocrStatus").textContent="ยืนยันรายการแล้ว รูปสลิปถูกเคลียร์แล้ว";$("manualTransferAmount").value="";ocrAmounts=[];notify("จับคู่รายการสำเร็จ")}catch(err){notify(err.message)}});
-$("cancelTransfer").addEventListener("click",()=>{$("ocrResult").classList.add("hidden");$("slipFile").value="";$("manualTransferAmount").value="";ocrAmounts=[];$("ocrStatus").textContent="ยกเลิกแล้ว ไม่เก็บรูปสลิป"});
+$("cardOcrAmount").addEventListener("change",()=>{if($("cardOcrAmount").value)$("cardForm").elements.paymentAmount.value=$("cardOcrAmount").value});
 $("historyList").addEventListener("click",async e=>{
  const del=e.target.closest("[data-delete-history]");
  if(del){const key=del.dataset.type==="credit-card"?"cardPayments":"transferPayments";if(!confirm("ลบประวัติการชำระนี้? รายการรายจ่ายเดิมจะไม่ถูกลบ"))return;await persist({...data,[key]:data[key].map(p=>p.id===del.dataset.deleteHistory?{...p,deletedAt:Date.now(),updatedAt:Date.now()}:p)});notify("ลบประวัติแล้ว");return}
