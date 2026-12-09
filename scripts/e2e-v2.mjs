@@ -16,6 +16,7 @@ try {
  const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true}),page=await context.newPage(),errors=[];
  page.on("pageerror",e=>errors.push(e.message));
  await page.route("https://www.gstatic.com/firebasejs/**",async route=>{const url=route.request().url(),body=url.includes("firebase-app.js")?appMock:url.includes("firebase-auth.js")?authMock:firestoreMock;await route.fulfill({status:200,contentType:"text/javascript",body})});
+ await page.addInitScript(ocrMock);
  await page.route(/https:\/\/(?:cdn\.jsdelivr\.net|unpkg\.com)\/(?:npm\/)?tesseract\.js@5\/dist\/tesseract\.min\.js/,route=>route.fulfill({status:200,contentType:"text/javascript",body:ocrMock}));
  await page.goto("http://127.0.0.1:"+address.port+"/",{waitUntil:"networkidle"});
  assert.equal(await page.locator("#authScreen").isVisible(),true);
