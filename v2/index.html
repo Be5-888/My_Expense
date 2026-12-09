@@ -102,7 +102,7 @@ const firebaseConfig = {
 };
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const banks=["กสิกรไทย (KBank)","ไทยพาณิชย์ (SCB)","กรุงเทพ (BBL)","กรุงไทย (KTB)","กรุงศรีอยุธยา (BAY)","ทหารไทยธนชาต (ttb)","ออมสิน (GSB)","ซีไอเอ็มบี ไทย (CIMB)","ยูโอบี (UOB)","เกียรตินาคินภัทร (KKP)","ธนาคารอื่น"];
-let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},activeTab="expenses",selectedTransfer=null,ocrAmounts=[],syncing=false,toastTimer;
+let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},activeTab="expenses",selectedTransfer=null,ocrAmounts=[],syncing=false,toastTimer,initialized=false;
 const $=id=>document.getElementById(id), money=n=>"฿"+Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2}), today=()=>new Date().toLocaleDateString("en-CA");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function notify(message){$("toast").textContent=message;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),2800)}
@@ -147,14 +147,15 @@ async function persist(next){
   setStatus("ซิงค์แล้ว");
  }catch(error){setStatus("รอซิงค์");console.error(error);notify("บันทึกในเครื่องแล้ว แต่ซิงค์ไม่สำเร็จ: "+error.message)}
 }
-function stopWatch(){stops.forEach(stop=>stop());stops=[];ready.clear();remoteCollections={}}
+function stopWatch(){stops.forEach(stop=>stop());stops=[];ready.clear();remoteCollections={};initialized=false}
 function startWatch(uid){
  stopWatch();setStatus("กำลังโหลดข้อมูล…");
  const names=["expenses","recurringTemplates","installmentPlans","payments","categories","settings"];
  for(const name of names){
-  stops.push(onSnapshot(collection(db,"users",uid,name),snap=>{
+  stops.push(onSnapshot(collection(db,"users",uid,name),async snap=>{
    remoteCollections[name]=snap.docs.map(d=>({...d.data(),id:d.id}));ready.add(name);
-   if(ready.size===names.length){
+   if(ready.size===names.length&&!initialized){
+    initialized=true;
     const cloud=fromFirestoreCollections(remoteCollections);
     const local=loadLocalData(uid);
     const hasCloud=Object.values(remoteCollections).some(a=>a.length);
