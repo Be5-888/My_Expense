@@ -13,8 +13,9 @@
 ## สถานะจริง
 - มี schema/migration, local-store แยกตาม UID, backup parser และ Firestore mapping เบื้องต้นใน `v2/data/`
 - มี automated tests สำหรับ schema, migration, backup และ mapping
-- ยังไม่มีการเชื่อม data layer เข้ากับแอป UI ใหม่ครบวงจร
-- ยังไม่ถือว่า Firestore multi-device sync, OCR lifecycle, offline/conflict handling หรือ mobile UX พร้อมใช้งาน
+- มี UI v2 เชื่อมโมดูลหลักและ Firebase Authentication/Firestore collections แล้วบน branch แยก
+- เพิ่ม static checks สำหรับ syntax, DOM IDs และ import paths
+- ยังต้องยืนยัน CI ล่าสุด, Firebase Rules จริง, offline/conflict handling, OCR กับสลิปจริง และทดสอบบน iPhone Safari/Windows
 - Firestore เดิมยังไม่ถูกลบ; Production ยังไม่เปลี่ยน
 
 ## เป้าหมายระบบ
