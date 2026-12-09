@@ -23,6 +23,8 @@ for (const match of source.matchAll(/from\s+["'](\.\/[^"']+)["']/g)) {
   assert.ok(existsSync(target), "Missing local module import: " + match[1]);
 }
 assert.ok(html.includes('accept="image/*"'), "Slip picker must accept camera/gallery images");
+assert.ok(html.includes('list="bankOptions"') && html.includes('id="bankOptions"'), "Bank issuers must use a searchable datalist");
+assert.ok(!html.includes('ออมสิน (GSB)'), "Bank list should only include common credit-card issuers");
 assert.ok(!html.includes('capture="environment"'), "Slip picker must allow gallery selection, not force camera capture");
 assert.match(html, /<section id="tab-slip" class="hidden">/, "Slip tab must be hidden on initial app load");
 assert.ok(html.includes("processSlipImage(file"), "Slip image must use temporary processing flow");
