@@ -35,9 +35,17 @@ test("backup round trip preserves records and local slip images", () => {
   assert.equal(restored.cardPayments[0].slipImageDataUrl, "data:image/jpeg;base64,abc");
 });
 
-test("old raw JSON backup remains importable", () => {
-  const restored = parseBackup(JSON.stringify({ entries: [], templates: [] }));
-  assert.deepEqual(restored.entries, []);
+test("old raw JSON backup remains importable and migrates legacy installment templates", () => {
+  const restored = parseBackup(JSON.stringify({
+    entries: [{ id: "e-old", amount: 250 }],
+    templates: [
+      { id: "r-old", title: "Internet", durationMonths: 12 },
+      { id: "i-old", title: "Phone", totalMonths: 6 }
+    ]
+  }));
+  assert.equal(restored.entries[0].id, "e-old");
+  assert.equal(restored.templates.find(x => x.id === "r-old").type, "recurring");
+  assert.equal(restored.templates.find(x => x.id === "i-old").type, "installment");
 });
 
 test("Firestore mapping separates installment plans and excludes images from cloud", () => {
