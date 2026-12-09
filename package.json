@@ -1,0 +1,12 @@
+{
+  "name": "my-expenses",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test v2/tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
