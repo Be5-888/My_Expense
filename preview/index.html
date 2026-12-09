@@ -109,8 +109,8 @@ const firebaseConfig = {
   measurementId: "G-CKKT9NC2BQ"
 };
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
-const KEY='myExpenses.v1';
-const USER_KEY_PREFIX='myExpenses.v1.user.';
+const KEY='myExpenses.preview.v1';
+const USER_KEY_PREFIX='myExpenses.preview.v1.user.';
 let data={templates:[],entries:[]}, current=new Date(), filter='all', editingId=null, user=null, stopCloud=null, saveTimer=null, applyingRemote=false, syncBusy=false;
 let cloudDoc=null;
 function emptyData(){return {templates:[],entries:[]}}
