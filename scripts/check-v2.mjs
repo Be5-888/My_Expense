@@ -25,6 +25,6 @@ for (const match of source.matchAll(/from\s+["'](\.\/[^"']+)["']/g)) {
 assert.ok(html.includes('accept="image/*"'), "Slip picker must accept camera/gallery images");
 assert.ok(html.includes("processSlipImage(file"), "Slip image must use temporary processing flow");
 assert.ok(!html.includes("firebase-storage"), "Firebase Storage must remain disabled");
-assert.match(firestoreRules, /request\\.auth\\.uid\\s*==\\s*userId/, "Firestore rules must restrict each user path to the authenticated UID");
+assert.match(firestoreRules, /request\.auth\.uid\s*==\s*userId/, "Firestore rules must restrict each user path to the authenticated UID");
 assert.ok(html.includes('getDoc(doc(db,"users",uid,"previewData","main"))'), "Legacy cloud migration check missing");
 console.log("V2 UI static checks passed: module syntax, DOM IDs, local imports, and temporary slip constraints.");
