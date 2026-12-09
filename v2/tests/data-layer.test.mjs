@@ -493,3 +493,15 @@ test("legacy per-user browser storage migrates to v2 while preserving its source
     else delete globalThis.localStorage;
   }
 });
+
+
+test("payment services reject impossible dates and invalid statement months", () => {
+  const source = { entries: [{ id: "card", amount: 100, bank: "KBank", paymentMethod: "credit-card", dueDate: "2026-12-10", paid: false }] };
+  assert.throws(() => createCardPayment(source, {
+    issuer: "KBank", statementMonth: "2026-13", paidAt: "2026-12-20",
+    paymentAmount: 100, expenseIds: ["card"]
+  }), /รอบบิลไม่ถูกต้อง/);
+  assert.throws(() => createTransferSlipPayment({ entries: [{ id: "a", amount: 10, paid: false }] }, {
+    amount: 10, paidAt: "2026-02-30", expenseId: "a"
+  }), /วันที่โอนไม่ถูกต้อง/);
+});
