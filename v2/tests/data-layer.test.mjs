@@ -25,14 +25,18 @@ test("legacy recurring and installment templates remain distinguishable", () => 
   assert.equal(migrated.entries.length, 1);
 });
 
-test("backup round trip preserves records and local slip images", () => {
+test("backup preserves expense records but never persists temporary slip images", () => {
   const source = normalizeData({
     entries: [{ id: "e1", amount: 120 }],
-    cardPayments: [{ id: "p1", slipImageDataUrl: "data:image/jpeg;base64,abc" }]
+    cardPayments: [{ id: "p1", slipImageDataUrl: "data:image/jpeg;base64,abc" }],
+    transferPayments: [{ id: "p2", receiptImageDataUrl: "data:image/jpeg;base64,def" }]
   });
-  const restored = parseBackup(serializeBackup(source));
+  const serialized = serializeBackup(source);
+  const restored = parseBackup(serialized);
   assert.equal(restored.entries[0].amount, 120);
-  assert.equal(restored.cardPayments[0].slipImageDataUrl, "data:image/jpeg;base64,abc");
+  assert.equal("slipImageDataUrl" in restored.cardPayments[0], false);
+  assert.equal("receiptImageDataUrl" in restored.transferPayments[0], false);
+  assert.equal(serialized.includes("base64"), false);
 });
 
 test("old raw JSON backup remains importable and migrates legacy installment templates", () => {
@@ -41,14 +45,16 @@ test("old raw JSON backup remains importable and migrates legacy installment tem
     templates: [
       { id: "r-old", title: "Internet", durationMonths: 12 },
       { id: "i-old", title: "Phone", totalMonths: 6 }
-    ]
+    ],
+    cardPayments: [{ id: "p-old", slipImageDataUrl: "data:image/jpeg;base64,abc" }]
   }));
   assert.equal(restored.entries[0].id, "e-old");
   assert.equal(restored.templates.find(x => x.id === "r-old").type, "recurring");
   assert.equal(restored.templates.find(x => x.id === "i-old").type, "installment");
+  assert.equal("slipImageDataUrl" in restored.cardPayments[0], false);
 });
 
-test("Firestore mapping separates installment plans and excludes images from cloud", () => {
+test("Firestore mapping separates installment plans and never sends slip images", () => {
   const mapped = toFirestoreCollections({
     entries: [{ id: "e1", amount: 100 }],
     templates: [
@@ -64,17 +70,18 @@ test("Firestore mapping separates installment plans and excludes images from clo
   assert.equal(mapped.installmentPlans.length, 1);
   assert.equal(mapped.payments.length, 2);
   assert.equal("slipImageDataUrl" in mapped.payments[0], false);
+  assert.equal("slipImageDataUrl" in mapped.payments[1], false);
 });
 
-test("Firestore mapping restores this device's local slip images", () => {
-  const local = { cardPayments: [{ id: "p1", slipImageDataUrl: "data:image/jpeg;base64,abc" }] };
+test("Firestore restore never rehydrates temporary slip images from local state", () => {
   const restored = fromFirestoreCollections({
     expenses: [],
     recurringTemplates: [],
     installmentPlans: [],
-    payments: [{ id: "p1", paymentType: "credit-card" }],
+    payments: [{ id: "p1", paymentType: "credit-card", slipImageDataUrl: "data:image/jpeg;base64,abc" }],
     categories: [],
     settings: []
-  }, local);
-  assert.equal(restored.cardPayments[0].slipImageDataUrl, "data:image/jpeg;base64,abc");
+  });
+  assert.equal(restored.cardPayments.length, 1);
+  assert.equal("slipImageDataUrl" in restored.cardPayments[0], false);
 });
