@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 
 const file = resolve("v2/index.html");
 const html = readFileSync(file, "utf8");
+const firestoreRules = readFileSync(resolve("firestore.rules"), "utf8");
 const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1, "Expected exactly one module script in v2/index.html");
 const source = scripts[0][1];
@@ -23,5 +24,7 @@ for (const match of source.matchAll(/from\s+["'](\.\/[^"']+)["']/g)) {
 }
 assert.ok(html.includes('accept="image/*"'), "Slip picker must accept camera/gallery images");
 assert.ok(html.includes("processSlipImage(file"), "Slip image must use temporary processing flow");
+assert.ok(!html.includes("firebase-storage"), "Firebase Storage must remain disabled");
+assert.match(firestoreRules, /request\\.auth\\.uid\\s*==\\s*userId/, "Firestore rules must restrict each user path to the authenticated UID");
 assert.ok(html.includes('getDoc(doc(db,"users",uid,"previewData","main"))'), "Legacy cloud migration check missing");
 console.log("V2 UI static checks passed: module syntax, DOM IDs, local imports, and temporary slip constraints.");
