@@ -6,7 +6,7 @@
 - `data/schema.js`: schema version, normalization และ migration
 - `data/local-store.js`: local storage แยกตาม Firebase UID และกรองข้อมูลรูปก่อนบันทึก
 - `data/backup.js`: export/import JSON รองรับไฟล์เก่า และกรองรูป/Blob URL ออกจาก Backup
-- `data/firestore-store.js`: Firestore adapter จำกัด path ใต้ `users/{uid}`
+- `data/firestore-store.js`: Firestore adapter จำกัด path ใต้ `users/{uid}` และรวม snapshot จากทุก collection เป็น data model เดียว
 - `data/firestore-mapping.js`: แปลงข้อมูลเป็น collections และไม่ restore รูปสลิป
 - `data/temporary-slip.js`: จัดการอายุ File/Object URL ระหว่าง OCR พร้อมล้าง input และ preview
 - `data/slip-ocr.js`: OCR ภาษาไทย/อังกฤษในเบราว์เซอร์ด้วย Tesseract.js และแยกยอดเงินเป็น candidate โดยไม่เลือกหรือจับคู่ให้อัตโนมัติ
