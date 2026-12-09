@@ -1,0 +1,18 @@
+name: V2 data layer tests
+on:
+  push:
+    branches: [rebuild/my-expenses-v2]
+  pull_request:
+    branches: [main]
+    paths:
+      - "v2/**"
+      - ".github/workflows/v2-tests.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test v2/tests/*.test.mjs
