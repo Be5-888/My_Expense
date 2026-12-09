@@ -1,5 +1,6 @@
 import { COLLECTIONS, assertRecord, assertUserId } from "./schema.js";
 import { removeTemporarySlipData } from "./backup.js";
+import { fromFirestoreCollections } from "./firestore-mapping.js";
 
 /** Firestore adapter. Every operation is scoped below users/{uid}. */
 export function userCollection(db, uid, name, sdk) {
@@ -34,4 +35,21 @@ export function watchAllUserCollections(db, uid, handlers, sdk) {
     watchUserCollection(db, uid, name, records => handlers[name]?.(records), error => handlers.onError?.(error), sdk)
   );
   return () => stops.forEach(stop => stop());
+}
+
+
+/** Emits one normalized data object after the first snapshot from every collection. */
+export function subscribeUserData(db, uid, { onData, onError = () => {} }, sdk) {
+  const names = Object.values(COLLECTIONS);
+  const snapshots = {};
+  const ready = new Set();
+  const handlers = { onError };
+  for (const name of names) {
+    handlers[name] = records => {
+      snapshots[name] = records;
+      ready.add(name);
+      if (ready.size === names.length) onData(fromFirestoreCollections(snapshots));
+    };
+  }
+  return watchAllUserCollections(db, uid, handlers, sdk);
 }
