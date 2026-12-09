@@ -1,4 +1,4 @@
-import { createEmptyData, normalizeData } from "./schema.js";
+import { createEmptyData } from "./schema.js";
 import { removeTemporarySlipData } from "./backup.js";
 
 const KEY_PREFIX = "myExpenses.v2.user.";
@@ -24,7 +24,7 @@ export function loadLocalData(uid) {
 }
 
 export function saveLocalData(uid, data) {
-  const normalized = removeTemporarySlipData(normalizeData(data));
+  const normalized = removeTemporarySlipData(data);
   localStorage.setItem(storageKey(uid), JSON.stringify(normalized));
   return normalized;
 }
