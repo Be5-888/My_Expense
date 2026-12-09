@@ -460,3 +460,10 @@ test("skipping an installment hides its generated unpaid occurrence but never sk
   assert.equal(result.templates[0].skippedNumbers.includes(2), true);
   assert.throws(() => skipInstallment(source, "plan", 3), /ชำระแล้ว/);
 });
+
+
+test("credit-card expense creation requires an issuer bank", () => {
+  assert.throws(() => addExpense({ entries: [] }, {
+    title: "Card expense", amount: 100, dueDate: "2026-12-09", kind: "credit", bank: ""
+  }), /เลือกธนาคาร/);
+});
