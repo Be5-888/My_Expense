@@ -89,6 +89,7 @@ test("Firestore restore never rehydrates temporary slip images from local state"
 
 import { createTemporarySlipSession, processTemporarySlip } from "../data/temporary-slip.js";
 import { extractSlipAmounts } from "../data/slip-ocr.js";
+import { userCollection, putUserRecord, removeUserRecord, watchAllUserCollections } from "../data/firestore-store.js";
 
 test("temporary slip session releases file reference and preview URL once", () => {
   const file = { name: "slip.jpg" };
@@ -195,4 +196,38 @@ test("slip OCR preserves multiple distinct candidates for user confirmation", ()
     extractSlipAmounts("ยอดโอน 1,200.00 บาท\\nAmount 1,250.00 THB"),
     [1200, 1250]
   );
+});
+
+
+test("Firestore adapter always scopes reads and writes to the supplied UID", async () => {
+  const calls = [];
+  const sdk = {
+    collection: (_db, ...parts) => ({ path: parts.join("/") }),
+    doc: (parent, id) => ({ path: parent.path ? parent.path + "/" + id : [parent.parts, id].filter(Boolean).join("/") }),
+    setDoc: async (ref, value, options) => calls.push({ type: "set", path: ref.path, value, options }),
+    deleteDoc: async ref => calls.push({ type: "delete", path: ref.path })
+  };
+  assert.equal(userCollection({}, "uid-123", "expenses", sdk).path, "users/uid-123/expenses");
+  await putUserRecord({}, "uid-123", "expenses", { id: "expense-1", amount: 99 }, sdk);
+  await removeUserRecord({}, "uid-123", "expenses", "expense-1", sdk);
+  assert.equal(calls[0].path, "users/uid-123/expenses/expense-1");
+  assert.equal(calls[1].path, "users/uid-123/expenses/expense-1");
+  assert.throws(() => userCollection({}, "", "expenses", sdk), /UID/);
+  assert.throws(() => userCollection({}, "uid-123", "users", sdk), /Unknown/);
+});
+
+test("Firestore collection watchers can be stopped together", () => {
+  const subscriptions = [];
+  const sdk = {
+    collection: (_db, ...parts) => ({ path: parts.join("/") }),
+    onSnapshot: (ref, onNext, onError) => {
+      subscriptions.push(ref.path);
+      return () => subscriptions.push("stopped:" + ref.path);
+    }
+  };
+  const stop = watchAllUserCollections({}, "uid-456", {}, sdk);
+  assert.equal(subscriptions.length, 6);
+  assert.ok(subscriptions.every(path => path.startsWith("users/uid-456/")));
+  stop();
+  assert.equal(subscriptions.filter(path => path.startsWith("stopped:")).length, 6);
 });
