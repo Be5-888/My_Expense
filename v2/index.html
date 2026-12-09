@@ -256,9 +256,13 @@ $("expenseForm").addEventListener("submit",async e=>{
 });
 $("expenseList").addEventListener("click",async e=>{
  const stop=e.target.closest("[data-stop]"),skip=e.target.closest("[data-skip]");
+ const toggle=e.target.closest("[data-toggle]"),unpay=e.target.closest("[data-unpay]"),del=e.target.closest("[data-delete]");
  if(stop)await persist(stopRecurringTemplate(data,stop.dataset.stop));
  if(skip){const plan=data.templates.find(t=>t.id===skip.dataset.skip);if(!plan)return;const start=new Date(plan.startDate+"T12:00:00"),now=new Date(),number=(now.getFullYear()-start.getFullYear())*12+now.getMonth()-start.getMonth()+1;if(number<1||number>plan.totalMonths)return notify("ไม่มีงวดถัดไปให้ข้าม");if(confirm("ข้ามงวดที่ "+number+" จาก "+plan.totalMonths+" ใช่หรือไม่?"))await persist(skipInstallment(data,plan.id,number))}
-});const toggle=e.target.closest("[data-toggle]"),unpay=e.target.closest("[data-unpay]"),del=e.target.closest("[data-delete]");if(toggle){const id=toggle.dataset.toggle;const entries=data.entries.map(x=>x.id===id?{...x,paid:!x.paid,paymentId:undefined,transferSlipId:undefined,updatedAt:Date.now()}:x);await persist({...data,entries})}if(unpay){try{await persist(unpayExpense(data,unpay.dataset.unpay));notify("ยกเลิกชำระเฉพาะรายการนี้แล้ว")}catch(err){notify(err.message)}}if(del){if(confirm("ลบรายการนี้?"))await persist({...data,entries:data.entries.map(x=>x.id===del.dataset.delete?{...x,deletedAt:Date.now(),updatedAt:Date.now()}:x)})}});
+ if(toggle){const id=toggle.dataset.toggle;const entries=data.entries.map(x=>x.id===id?{...x,paid:!x.paid,paymentId:undefined,transferSlipId:undefined,updatedAt:Date.now()}:x);await persist({...data,entries})}
+ if(unpay){try{await persist(unpayExpense(data,unpay.dataset.unpay));notify("ยกเลิกชำระเฉพาะรายการนี้แล้ว")}catch(err){notify(err.message)}}
+ if(del){if(confirm("ลบรายการนี้?"))await persist({...data,entries:data.entries.map(x=>x.id===del.dataset.delete?{...x,deletedAt:Date.now(),updatedAt:Date.now()}:x)})}
+});
 
 $("cardForm").issuer.addEventListener("input",renderCardCandidates);$("cardForm").issuer.addEventListener("change",renderCardCandidates);$("cardForm").statementMonth.addEventListener("input",renderCardCandidates);$("cardForm").statementMonth.addEventListener("change",renderCardCandidates);$("cardCandidates").addEventListener("change",updateCardTotal);
 window.addEventListener("online",()=>{if(user?.uid)syncAllData(user.uid)});
