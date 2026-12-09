@@ -253,7 +253,7 @@ function updateExpenseTypeFields(){
 $("entryType").addEventListener("change",updateExpenseTypeFields);
 $("recurringUnlimited").addEventListener("change",updateExpenseTypeFields);
 $("expenseForm").addEventListener("submit",async e=>{
- e.preventDefault();const form=e.currentTarget,f=new FormData(form),v=Object.fromEntries(f),type=v.entryType;
+ e.preventDefault();const form=e.currentTarget,f=new FormData(form),v=Object.fromEntries(f),type=$("entryType").value;v.entryType=type;
  try{let next;
   if(editingExpenseId){
    const original=data.entries.find(x=>x.id===editingExpenseId);if(!original)throw Error("ไม่พบรายการที่ต้องการแก้ไข");
