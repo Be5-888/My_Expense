@@ -552,3 +552,14 @@ test("deleted recurring and installment templates never generate new entries", (
   ];
   assert.deepEqual(generateCurrentMonthEntries(templates, [], new Date(2026, 11, 9, 12)), []);
 });
+
+
+test("installment plans reject fractional month counts instead of silently rounding", () => {
+  assert.throws(() => addInstallmentPlan({ templates: [] }, {
+    title: "Fractional", amount: 100, startDate: "2026-12-09", totalMonths: 3.5
+  }), /จำนวนเต็ม/);
+  assert.throws(() => skipInstallment({
+    templates: [{ id: "p", type: "installment", totalMonths: 12, skippedNumbers: [] }],
+    entries: []
+  }, "p", 2.5), /ลำดับงวดไม่ถูกต้อง/);
+});
