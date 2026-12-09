@@ -116,7 +116,10 @@ try {
  await racePage.addInitScript(()=>{globalThis.__delayLegacyReads=true;localStorage.setItem('__fakeFirestoreDocs',JSON.stringify([["users/race-first@example.com/previewData/main",{entries:[{id:"race-secret",title:"First account only",amount:999,dueDate:"2026-12-09",category:"ทั่วไป"}],templates:[],cardPayments:[],transferPayments:[],categories:[],settings:{}}]]))});
  await racePage.goto("http://127.0.0.1:"+address.port+"/",{waitUntil:"networkidle"});
  await racePage.locator("#authEmail").fill("race-first@example.com");await racePage.locator("#authPassword").fill("password123");await racePage.locator("#loginBtn").click();
- await racePage.waitForFunction(()=>globalThis.__fakeFirestore?.legacyReads===1);
+ await racePage.locator("#appScreen").waitFor({state:"visible"});
+ await racePage.waitForFunction(()=>globalThis.__fakeFirestore&&globalThis.__delayLegacyReads===true);
+ try{await racePage.waitForFunction(()=>globalThis.__fakeFirestore?.legacyReads===1,{timeout:10000})}
+ catch(error){const debug=await racePage.evaluate(()=>({delay:globalThis.__delayLegacyReads,firestore:!!globalThis.__fakeFirestore,legacyReads:globalThis.__fakeFirestore?.legacyReads,watchers:globalThis.__fakeFirestore?.watchers?.size,status:document.querySelector("#syncStatus")?.textContent,authError:document.querySelector("#authError")?.textContent}));throw new Error("Legacy read race did not start: "+JSON.stringify(debug))}
  await racePage.locator("#logoutBtn").click();await racePage.locator("#authScreen").waitFor({state:"visible"});
  await racePage.locator("#authEmail").fill("race-second@example.com");await racePage.locator("#authPassword").fill("password123");await racePage.locator("#loginBtn").click();
  await racePage.locator("#appScreen").waitFor({state:"visible"});await racePage.waitForFunction(()=>document.querySelector("#syncStatus")?.textContent==="ซิงค์แล้ว");await racePage.waitForTimeout(600);
