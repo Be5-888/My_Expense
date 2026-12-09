@@ -1,169 +1,22 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7f7fb">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="My Expenses">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<title>My Expenses</title>
-<style>
-:root{--bg:#f6f7fb;--card:#fff;--ink:#202236;--muted:#85899a;--line:#eceef4;--accent:#5556d8;--green:#18865b;--orange:#bd7414;--red:#bd4141}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
-header{padding:22px 18px 12px;max-width:720px;margin:auto;display:flex;justify-content:space-between;align-items:center}
-h1{font-size:23px;margin:0;font-weight:750} .sub{font-size:12px;color:var(--muted);margin-top:4px}
-main{max-width:720px;margin:auto;padding:0 16px}
-.monthbar{display:flex;align-items:center;justify-content:space-between;margin:12px 0}
-.monthbar button{border:0;background:#fff;border-radius:12px;width:40px;height:38px;font-size:20px;color:var(--ink);box-shadow:0 2px 10px #2221}
-.monthlabel{font-weight:700;font-size:16px}
-.summary{background:linear-gradient(135deg,#5556d8,#7778e8);color:white;border-radius:22px;padding:19px;margin:10px 0 18px;box-shadow:0 8px 22px #5556d82b}
-.summary .label{font-size:13px;opacity:.85}.total{font-size:32px;font-weight:800;margin:5px 0 15px;font-variant-numeric:tabular-nums}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#ffffff20;border-radius:14px;padding:10px}.stat small{display:block;opacity:.85;font-size:12px}.stat strong{display:block;font-size:17px;margin-top:3px}
-.toolbar{display:flex;gap:8px;margin:12px 0 14px}.toolbar button,.secondary{border:1px solid var(--line);background:white;border-radius:12px;padding:10px 13px;color:var(--ink);font-weight:650}
-.toolbar button.active{background:#eeeeff;color:var(--accent);border-color:#d9d9ff}
-.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 9px}.sectionhead h2{font-size:16px;margin:0}.muted{font-size:12px;color:var(--muted)}
-.list{display:flex;flex-direction:column;gap:8px}
-.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;align-items:center;gap:11px}
-.check{width:27px;height:27px;border:1.7px solid #c9ccda;border-radius:50%;background:white;color:white;flex:none;font-size:15px}
-.check.done{background:var(--green);border-color:var(--green)}
-.itemmain{min-width:0;flex:1}.itemtitle{font-weight:680;font-size:14px;overflow-wrap:anywhere}.itemmeta{font-size:11px;color:var(--muted);margin-top:4px}.amount{font-weight:750;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.item.done .itemtitle{text-decoration:line-through;color:#999}.item.done .amount{color:var(--green)}
-.empty{text-align:center;color:var(--muted);padding:35px 12px;background:white;border-radius:16px;border:1px dashed #dfe1ea;font-size:13px}
-.fab{position:fixed;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));border:0;background:var(--accent);color:white;border-radius:18px;padding:15px 19px;font-size:15px;font-weight:750;box-shadow:0 7px 22px #5556d855}
-.overlay{position:fixed;inset:0;background:#17182c66;display:none;align-items:flex-end;justify-content:center;padding:12px;z-index:5}.overlay.show{display:flex}
-.sheet{width:100%;max-width:560px;max-height:92dvh;overflow:auto;background:white;border-radius:22px;padding:19px 17px calc(20px + env(safe-area-inset-bottom));}
-.sheet h2{margin:0 0 14px;font-size:19px}
-label{display:block;font-size:12px;color:#65697a;margin:12px 0 6px}
-input,select{width:100%;border:1px solid #dfe1ea;border-radius:12px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
-input:focus,select:focus{outline:2px solid #d8d8ff;border-color:var(--accent)}
-.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
-.toggleline{display:flex;align-items:center;gap:9px;margin:15px 0;font-size:14px}.toggleline input{width:18px;height:18px}
-.actions{display:flex;gap:9px;margin-top:18px}.actions button{flex:1;border:0;border-radius:13px;padding:13px;font-weight:750;font-size:14px}
-.primary{background:var(--accent);color:white}.cancel{background:#f0f1f6;color:var(--ink)}.danger{background:#fff0f0;color:var(--red)}
-.smallbtn{border:0;background:transparent;color:var(--accent);font-weight:650;padding:5px}
-footer{max-width:720px;margin:25px auto 0;padding:0 18px;color:var(--muted);font-size:11px;line-height:1.6}
-@media(min-width:600px){.overlay{align-items:center}.sheet{border-radius:22px}}
-
-.authbar{max-width:720px;margin:0 auto 10px;padding:0 16px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
-.syncpill{border-radius:999px;background:#eef7f2;color:#16764e;padding:6px 10px;font-weight:700}
-.authscreen{position:fixed;inset:0;background:#f6f7fb;z-index:20;display:none;align-items:center;justify-content:center;padding:18px}
-.authscreen.show{display:flex}.authcard{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 12px 40px #20223612}
-.authcard h2{margin:0 0 6px}.authcard p{font-size:13px;color:var(--muted);line-height:1.5}.authcard button{border:0;border-radius:12px;padding:12px 14px;font-weight:700}.authmsg{font-size:12px;color:var(--red);min-height:18px;margin-top:8px}.authactions{display:flex;gap:8px;margin-top:14px}.authactions button{flex:1}.cloudnote{font-size:11px;color:var(--muted);line-height:1.5;margin-top:10px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta http-equiv="refresh" content="0;url=./v2/">
+  <title>My Expenses</title>
+  <script>
+    (function () {
+      var destination = new URL("./v2/", window.location.href);
+      destination.search = window.location.search;
+      destination.hash = window.location.hash;
+      window.location.replace(destination.href);
+    })();
+  </script>
 </head>
 <body>
-<header><div><h1>My Expenses</h1><div class="sub">บันทึกรายจ่ายของคุณ</div></div><button class="smallbtn" id="settingsBtn">จัดการข้อมูล</button></header>
-<div class="authbar"><span id="accountLabel">ยังไม่ได้เข้าสู่ระบบ</span><span class="syncpill" id="syncStatus">ออฟไลน์ในเครื่อง</span></div>
-<main>
- <div class="monthbar"><button id="prev" aria-label="เดือนก่อน">‹</button><div class="monthlabel" id="monthLabel"></div><button id="next" aria-label="เดือนถัดไป">›</button></div>
- <section class="summary">
-  <div class="label">รายจ่ายทั้งหมดของเดือนนี้</div><div class="total" id="total">฿0</div>
-  <div class="stats"><div class="stat"><small>จ่ายแล้ว</small><strong id="paid">฿0</strong></div><div class="stat"><small>ยังไม่จ่าย</small><strong id="unpaid">฿0</strong></div></div>
- </section>
- <div class="toolbar"><button class="active" id="allFilter">ทั้งหมด</button><button id="unpaidFilter">ยังไม่จ่าย</button><button id="paidFilter">จ่ายแล้ว</button></div>
- <div class="sectionhead"><h2>รายการที่ต้องจ่าย</h2><span class="muted" id="count"></span></div>
- <section class="list" id="expenseList"></section>
-</main>
-<button class="fab" id="addBtn">＋ เพิ่มรายจ่าย</button>
-<footer>ข้อมูลบันทึกไว้ในพื้นที่จัดเก็บของ Safari บนอุปกรณ์นี้เท่านั้น แนะนำให้ส่งออกไฟล์สำรองเป็นระยะ โดยเฉพาะก่อนล้างประวัติเบราว์เซอร์หรือเปลี่ยนเครื่อง</footer>
-
-<div class="overlay" id="expenseOverlay"><div class="sheet">
- <h2 id="formTitle">เพิ่มรายจ่าย</h2>
- <form id="expenseForm">
-  <label for="title">ชื่อรายการ</label><input id="title" maxlength="70" placeholder="เช่น ค่าโทรศัพท์, ค่าบัตรเครดิต" required>
-  <div class="row"><div><label for="amount">จำนวนเงิน (บาท)</label><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required></div>
-  <div><label for="dueDate">วันที่ต้องจ่าย</label><input id="dueDate" type="date" required></div></div>
-  <label for="category">หมวดหมู่ (ไม่บังคับ)</label><select id="category"><option value="ทั่วไป">ทั่วไป</option><option>บ้านและที่พัก</option><option>เดินทาง</option><option>หนี้และผ่อนชำระ</option><option>สาธารณูปโภค</option><option>สมาชิกและบริการ</option><option>สุขภาพ</option><option>อื่น ๆ</option></select>
-  <div class="toggleline"><input id="recurring" type="checkbox"><label for="recurring" style="margin:0;color:var(--ink)">รายการประจำ (สร้างรายการให้ทุกเดือน)</label></div>
-  <div class="muted" id="recurringHint">รายการประจำจะสร้างรายการในเดือนถัด ๆ ไปโดยอัตโนมัติภายในแอป</div>
-  <div class="actions"><button type="button" class="cancel" id="cancelForm">ยกเลิก</button><button type="submit" class="primary">บันทึก</button></div>
-  <div class="actions" id="deleteArea" style="display:none"><button type="button" class="danger" id="deleteBtn">ลบรายการนี้</button></div>
- </form>
-</div></div>
-
-<div class="overlay" id="dataOverlay"><div class="sheet">
- <h2>จัดการข้อมูล</h2><p class="muted">ข้อมูลเก็บในเครื่องและซิงค์กับบัญชี Firebase เมื่อเข้าสู่ระบบ การสำรองไฟล์ยังทำได้แยกต่างหาก</p><div class="actions"><button class="primary" id="syncNowBtn">ซิงค์ตอนนี้</button><button class="cancel" id="logoutBtn">ออกจากระบบ</button></div>
- <div class="actions"><button class="primary" id="exportBtn">ส่งออกไฟล์สำรอง</button><button class="cancel" id="importBtn">นำเข้าไฟล์สำรอง</button></div>
- <input type="file" id="importFile" accept="application/json,.json" hidden>
- <div class="actions"><button class="cancel" id="closeData">ปิด</button></div>
-</div></div>
-<script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-
-const firebaseConfig = {
-  apiKey: "AIzaSyACdFenKBgSwCX_JZhAiw8ZkhnaOzsU-I0",
-  authDomain: "my-expenses-tarr.firebaseapp.com",
-  projectId: "my-expenses-tarr",
-  storageBucket: "my-expenses-tarr.firebasestorage.app",
-  messagingSenderId: "259720503620",
-  appId: "1:259720503620:web:22accdece7964d03d4f711",
-  measurementId: "G-CKKT9NC2BQ"
-};
-const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
-const KEY='myExpenses.v1';
-let data=loadData(), current=new Date(), filter='all', editingId=null, user=null, stopCloud=null, saveTimer=null, applyingRemote=false, syncBusy=false;
-let cloudDoc=null;
-function loadData(){try{return JSON.parse(localStorage.getItem(KEY))||{templates:[],entries:[]}}catch{return {templates:[],entries:[]}}}
-function setStatus(t){document.getElementById('syncStatus').textContent=t}
-function id(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()}
-function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
-function parseDate(s){let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)}
-function monthKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
-function addMonths(date,n,day){let y=date.getFullYear(),m=date.getMonth()+n;let last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(day,last),12)}
-function materializeRecurring(){
- const start=new Date(current.getFullYear(),current.getMonth(),1,12), end=new Date(current.getFullYear(),current.getMonth()+1,0,12);
- data.templates.forEach(t=>{let base=parseDate(t.startDate);let due=addMonths(base,current.getFullYear()*12+current.getMonth()-(base.getFullYear()*12+base.getMonth()),Number(t.day));if(due>=start&&due<=end){const key=`${t.id}:${monthKey(current)}`;if(!data.entries.some(e=>e.recurringKey===key))data.entries.push({id:id(),title:t.title,amount:t.amount,dueDate:dateKey(due),category:t.category,paid:false,recurringKey:key,templateId:t.id})}});
-}
-function money(n){return new Intl.NumberFormat('th-TH',{style:'currency',currency:'THB',maximumFractionDigits:2}).format(n)}
-function monthName(d){return new Intl.DateTimeFormat('th-TH',{month:'long',year:'numeric'}).format(d)}
-function render(){
- materializeRecurring();localStorage.setItem(KEY,JSON.stringify(data));
- document.getElementById('monthLabel').textContent=monthName(current);
- const mk=monthKey(current),items=data.entries.filter(e=>e.dueDate.startsWith(mk)).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
- const total=items.reduce((s,e)=>s+Number(e.amount),0),paid=items.filter(e=>e.paid).reduce((s,e)=>s+Number(e.amount),0);
- document.getElementById('total').textContent=money(total);document.getElementById('paid').textContent=money(paid);document.getElementById('unpaid').textContent=money(total-paid);
- const shown=items.filter(e=>filter==='all'||(filter==='paid'?e.paid:!e.paid));document.getElementById('count').textContent=`${items.length} รายการ`;
- const list=document.getElementById('expenseList');list.innerHTML='';
- if(!shown.length){list.innerHTML=`<div class="empty">${items.length?'ไม่มีรายการในตัวกรองนี้':'ยังไม่มีรายจ่ายในเดือนนี้<br>กด “เพิ่มรายจ่าย” เพื่อเริ่มต้น'}</div>`;return}
- shown.forEach(e=>{const el=document.createElement('article');el.className='item'+(e.paid?' done':'');const day=parseDate(e.dueDate).toLocaleDateString('th-TH',{day:'numeric',month:'short'});el.innerHTML=`<button class="check ${e.paid?'done':''}" aria-label="เปลี่ยนสถานะ">${e.paid?'✓':''}</button><div class="itemmain"><div class="itemtitle"></div><div class="itemmeta">${day} · ${escapeHtml(e.category||'ทั่วไป')}${e.recurringKey?' · ↻ รายการประจำ':''}</div></div><div class="amount">${money(Number(e.amount))}</div>`;el.querySelector('.itemtitle').textContent=e.title;el.querySelector('.check').addEventListener('click',()=>{e.paid=!e.paid;save()});el.querySelector('.itemmain').addEventListener('click',()=>openForm(e.id));el.querySelector('.amount').addEventListener('click',()=>openForm(e.id));list.appendChild(el)});
-}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function save(){localStorage.setItem(KEY,JSON.stringify(data));render();scheduleCloudSave()}
-function scheduleCloudSave(){if(!user||applyingRemote)return;clearTimeout(saveTimer);setStatus('รอซิงค์');saveTimer=setTimeout(()=>pushCloud(),1000)}
-function payload(){return {schemaVersion:1,entries:data.entries,templates:data.templates,updatedAt:Date.now()}}
-async function pushCloud(){if(!user||syncBusy)return;syncBusy=true;setStatus('กำลังซิงค์');try{const ref=doc(db,'users',user.uid,'appData','main');const body=payload();const size=new Blob([JSON.stringify(body)]).size;if(size>850000)throw new Error('ข้อมูลมีขนาดใหญ่เกินกว่ารุ่นทดลองรองรับ');await setDoc(ref,{...body,serverUpdatedAt:serverTimestamp()});setStatus('ซิงค์แล้ว')}catch(e){console.error(e);setStatus('ซิงค์ไม่สำเร็จ');alert('ซิงค์ไม่สำเร็จ: '+(e.code||e.message)+'\nตรวจสอบ Firestore Rules และการเชื่อมต่อ');}finally{syncBusy=false}}
-function mergeData(a,b){const merge=(x,y)=>{const m=new Map();[...(Array.isArray(x)?x:[]),...(Array.isArray(y)?y:[])].forEach(v=>m.set(v.id,v));return [...m.values()]};return {entries:merge(a.entries,b.entries),templates:merge(a.templates,b.templates)}}
-function attachCloud(){if(stopCloud)stopCloud();const ref=doc(db,'users',user.uid,'appData','main');stopCloud=onSnapshot(ref,async snap=>{if(!snap.exists()){const hasLocal=data.entries.length||data.templates.length;if(hasLocal){const ok=confirm('ยังไม่มีข้อมูลบน Cloud สำหรับบัญชีนี้ ต้องการอัปโหลดข้อมูลเดิมจากอุปกรณ์นี้ขึ้น Cloud หรือไม่? หากเลือกยกเลิก ข้อมูลในเครื่องจะยังคงอยู่และยังไม่ซิงค์');if(ok)await pushCloud();else setStatus('ข้อมูลอยู่ในเครื่อง · ยังไม่ซิงค์')}else{await pushCloud()}return}
- const remote=snap.data();if(!Array.isArray(remote.entries)||!Array.isArray(remote.templates))return;
- if(!applyingRemote){applyingRemote=true;const localHas=data.entries.length||data.templates.length;const firstLoad=!window.__cloudLoaded;window.__cloudLoaded=true;
- if(firstLoad&&localHas){data=mergeData(data,{entries:remote.entries,templates:remote.templates});localStorage.setItem(KEY,JSON.stringify(data));render();applyingRemote=false;await pushCloud();return}
- else data={entries:remote.entries,templates:remote.templates};localStorage.setItem(KEY,JSON.stringify(data));render();applyingRemote=false;setStatus('ซิงค์แล้ว')}
- },e=>{console.error(e);setStatus('เชื่อม Cloud ไม่ได้')})}
-function openForm(entryId=null){editingId=entryId;const e=entryId?data.entries.find(x=>x.id===entryId):null;document.getElementById('formTitle').textContent=e?'แก้ไขรายจ่าย':'เพิ่มรายจ่าย';document.getElementById('title').value=e?.title||'';document.getElementById('amount').value=e?.amount??'';document.getElementById('dueDate').value=e?.dueDate||dateKey(new Date());document.getElementById('category').value=e?.category||'ทั่วไป';document.getElementById('recurring').checked=e?!!e.templateId:false;document.getElementById('recurring').disabled=!!e?.recurringKey;document.getElementById('recurringHint').textContent=e?.recurringKey?'รายการที่สร้างจากรายการประจำ แก้ไขได้เฉพาะเดือนนี้':'รายการประจำจะสร้างรายการในเดือนถัด ๆ ไปโดยอัตโนมัติภายในแอป';document.getElementById('deleteArea').style.display=e?'flex':'none';document.getElementById('expenseOverlay').classList.add('show')}
-function closeForm(){document.getElementById('expenseOverlay').classList.remove('show')}
-document.getElementById('addBtn').onclick=()=>{if(!user)return alert('กรุณาเข้าสู่ระบบก่อน');openForm()};document.getElementById('cancelForm').onclick=closeForm;
-document.getElementById('expenseForm').onsubmit=ev=>{ev.preventDefault();const title=document.getElementById('title').value.trim(),amount=Number(document.getElementById('amount').value),dueDate=document.getElementById('dueDate').value,category=document.getElementById('category').value,repeat=document.getElementById('recurring').checked;if(!title||!Number.isFinite(amount)||amount<=0||!dueDate)return;if(editingId){const e=data.entries.find(x=>x.id===editingId);if(e){e.title=title;e.amount=amount;e.dueDate=dueDate;e.category=category;if(repeat&&!e.templateId&&!e.recurringKey){const t={id:id(),title,amount,category,startDate:dueDate,day:parseDate(dueDate).getDate()};data.templates.push(t);e.templateId=t.id}}}else{const e={id:id(),title,amount,dueDate,category,paid:false};data.entries.push(e);if(repeat)data.templates.push({id:id(),title,amount,category,startDate:dueDate,day:parseDate(dueDate).getDate()})}closeForm();save()};
-document.getElementById('deleteBtn').onclick=()=>{if(!editingId)return;const e=data.entries.find(x=>x.id===editingId);if(e?.templateId)data.templates=data.templates.filter(t=>t.id!==e.templateId);data.entries=data.entries.filter(x=>x.id!==editingId);closeForm();save()};
-document.getElementById('prev').onclick=()=>{current=addMonths(current,-1,1);render()};document.getElementById('next').onclick=()=>{current=addMonths(current,1,1);render()};[['allFilter','all'],['unpaidFilter','unpaid'],['paidFilter','paid']].forEach(([el,f])=>document.getElementById(el).onclick=()=>{filter=f;document.querySelectorAll('.toolbar button').forEach(b=>b.classList.remove('active'));document.getElementById(el).classList.add('active');render()});
-document.getElementById('settingsBtn').onclick=()=>document.getElementById('dataOverlay').classList.add('show');document.getElementById('closeData').onclick=()=>document.getElementById('dataOverlay').classList.remove('show');
-document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='my-expenses-backup.json';a.click();URL.revokeObjectURL(url)};
-document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();document.getElementById('importFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!Array.isArray(parsed.entries)||!Array.isArray(parsed.templates))throw Error();if(confirm('นำเข้าข้อมูลนี้และรวมกับข้อมูลปัจจุบันหรือไม่?')){data=mergeData(data,parsed);save();document.getElementById('dataOverlay').classList.remove('show')}}catch{alert('ไฟล์ไม่ถูกต้องหรืออ่านไม่ได้')}ev.target.value=''};
-document.getElementById('syncNowBtn').onclick=()=>pushCloud();document.getElementById('logoutBtn').onclick=async()=>{if(confirm('ออกจากระบบบนอุปกรณ์นี้หรือไม่?'))await signOut(auth)};
-
-// Auth screen
-const authScreen=document.createElement('div');authScreen.className='authscreen';authScreen.id='authScreen';authScreen.innerHTML=`<div class="authcard"><h2>My Expenses</h2><p>เข้าสู่ระบบเพื่อซิงค์ข้อมูลส่วนตัวระหว่างอุปกรณ์</p><label>อีเมล</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com"><label>รหัสผ่าน</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="อย่างน้อย 6 ตัวอักษร"><div class="authactions"><button class="primary" id="loginBtn">เข้าสู่ระบบ</button><button class="cancel" id="registerBtn">สมัครสมาชิก</button></div><button class="smallbtn" id="resetBtn">ลืมรหัสผ่าน</button><div class="authmsg" id="authMsg"></div><div class="cloudnote">บัญชีแต่ละบัญชีมีข้อมูลแยกจากกัน ข้อมูลเดิมในอุปกรณ์จะไม่ถูกลบโดยอัตโนมัติ</div></div>`;document.body.appendChild(authScreen);
-const msg=t=>document.getElementById('authMsg').textContent=t;const email=()=>document.getElementById('authEmail').value.trim();const pass=()=>document.getElementById('authPassword').value;
-document.getElementById('loginBtn').onclick=async()=>{try{await signInWithEmailAndPassword(auth,email(),pass());msg('')}catch(e){msg(authError(e))}};
-document.getElementById('registerBtn').onclick=async()=>{try{await createUserWithEmailAndPassword(auth,email(),pass());msg('')}catch(e){msg(authError(e))}};
-document.getElementById('resetBtn').onclick=async()=>{try{if(!email())return msg('กรุณากรอกอีเมลก่อน');await sendPasswordResetEmail(auth,email());msg('ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว กรุณาตรวจสอบอีเมล')}catch(e){msg(authError(e))}};
-function authError(e){return ({'auth/email-already-in-use':'อีเมลนี้สมัครสมาชิกแล้ว','auth/invalid-email':'รูปแบบอีเมลไม่ถูกต้อง','auth/weak-password':'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร','auth/invalid-credential':'อีเมลหรือรหัสผ่านไม่ถูกต้อง','auth/network-request-failed':'เชื่อมต่ออินเทอร์เน็ตไม่ได้'})[e.code]||e.message}
-onAuthStateChanged(auth,async u=>{user=u;if(stopCloud){stopCloud();stopCloud=null}if(u){document.getElementById('authScreen').classList.remove('show');document.getElementById('accountLabel').textContent='บัญชี: '+u.email;document.getElementById('addBtn').disabled=false;attachCloud()}else{document.getElementById('authScreen').classList.add('show');document.getElementById('accountLabel').textContent='ยังไม่ได้เข้าสู่ระบบ';document.getElementById('addBtn').disabled=true;setStatus('ยังไม่ซิงค์');}});
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-render();
-</script>
-</body></html>
+  <p>กำลังเปิด My Expenses เวอร์ชันล่าสุด…</p>
+  <p><a href="./v2/">หากระบบไม่เปลี่ยนหน้าอัตโนมัติ แตะที่นี่เพื่อเปิดแอป</a></p>
+</body>
+</html>
