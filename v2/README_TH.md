@@ -27,8 +27,10 @@
 - `index.html`: มี UI สำหรับเข้าสู่ระบบ รายจ่าย รายการประจำ/ผ่อน ชำระบัตรเครดิต OCR สลิป ประวัติ และ Backup/Restore
 - เชื่อม Firebase Authentication และ Firestore collections แยกตาม UID; มีการตรวจ snapshot จากทุก collection และย้ายข้อมูลเดิมจาก `previewData/main` / `appData/main` และ localStorage v1 ต่อ UID โดยไม่ลบเอกสาร/คีย์ต้นทาง
 - มี static UI checks เพิ่มเติมใน `scripts/check-v2.mjs`; ต้องผ่าน CI ก่อนถือว่าผ่าน
-- CI ผ่าน Unit tests 41 รายการ, Playwright E2E แบบ full flow บน Chromium และ WebKit mobile smoke test: login, legacy migration โดยเก็บเอกสารเดิม, รายจ่าย, รายการประจำ/ผ่อน, OCR mock ทั้งยอดเดียว/หลายยอด/อ่านไม่สำเร็จ, เลือกจับคู่เอง, ชำระบัตรบางรายการ, history, Backup/Restore, UID isolation, cross-tab sync mock, offline/online recovery mock และ layout มือถือ/เดสก์ท็อป
-- ยังไม่ได้ทดสอบกับ Firebase project จริง/Rules ที่ Publish แล้ว, สลิปธนาคารจริง, iPhone Safari จริง หรือ network offline จริง; ต้องทดสอบภายนอก CI ก่อนเปิดใช้งาน Production
+- CI ล่าสุดผ่าน Unit tests 45 รายการ, static UI/module checks, Playwright E2E แบบ full flow บน Chromium และ WebKit mobile smoke: login, legacy Cloud + Local migration, account switching race, รายจ่าย, รายการประจำ/ผ่อน, OCR mock ทั้งยอดเดียว/หลายยอด/อ่านไม่สำเร็จ, เลือกจับคู่เอง, partial card payment, ยกเลิกชำระรายรายการโดยเก็บประวัติ, history, Backup/Restore, UID isolation, cross-tab sync mock, offline/online recovery mock และ layout มือถือ/เดสก์ท็อป
+- Firestore Rules Emulator tests ผ่าน: UID เจ้าของอ่าน/เขียนได้; ผู้ใช้อื่นและ anonymous ถูกปฏิเสธ
+- `npm test` รวม unit tests, static checks, Playwright E2E และ Firestore Rules Emulator (`firebase emulators:exec`)
+- ยังไม่ได้ทดสอบกับ Firebase project จริง/Rules ที่ Publish แล้ว, OCR บนสลิปธนาคารจริง, iPhone Safari จริง หรือ network offline จริง; ต้องทดสอบภายนอก CI ก่อนเปิดใช้งาน Production
 - Firebase Storage ไม่ได้เปิดใช้
 - รูปสลิปต้องประมวลผลผ่าน `processSlipImage()` และไม่ถูกบันทึกลง localStorage, Firestore, Storage หรือ Backup; ตัว OCR ใช้ไฟล์ในเบราว์เซอร์และโหลดเฉพาะ engine/language data จาก CDN
 - ข้อมูล Firestore เดิมยังคงอยู่และไม่มีการรัน reset
