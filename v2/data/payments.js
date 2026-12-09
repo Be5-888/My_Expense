@@ -1,6 +1,23 @@
 const cents = value => Math.round(Number(value) * 100);
 const uniqueIds = values => [...new Set(Array.isArray(values) ? values.filter(Boolean) : [])];
 
+function requireDate(value, label) {
+  const text = String(value || "");
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(text)) throw new Error(`${label} วันที่ไม่ถูกต้อง`);
+  const [year, month, day] = text.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    throw new Error(`${label} วันที่ไม่ถูกต้อง`);
+  }
+  return text;
+}
+
+function requireStatementMonth(value) {
+  const text = String(value || "");
+  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(text)) throw new Error("รอบบิลไม่ถูกต้อง");
+  return text;
+}
+
 function requirePositiveAmount(value, label) {
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount <= 0) throw new Error(`${label} ต้องมากกว่า 0`);
@@ -21,8 +38,8 @@ export function getCardPaymentCandidates(data, issuer, statementMonth) {
 
 export function createCardPayment(data, input, createId = () => crypto.randomUUID()) {
   const issuer = String(input?.issuer || "").trim();
-  const statementMonth = String(input?.statementMonth || "");
-  const paidAt = String(input?.paidAt || "");
+  const statementMonth = requireStatementMonth(input?.statementMonth);
+  const paidAt = requireDate(input?.paidAt, "วันที่ชำระ");
   const paymentAmount = requirePositiveAmount(input?.paymentAmount, "ยอดชำระ");
   const expenseIds = uniqueIds(input?.expenseIds);
   if (!issuer || !/^\d{4}-\d{2}$/.test(statementMonth) || !paidAt || !expenseIds.length) {
@@ -78,7 +95,7 @@ export function getTransferSlipCandidates(data, amount) {
 
 export function createTransferSlipPayment(data, input, createId = () => crypto.randomUUID()) {
   const amount = requirePositiveAmount(input?.amount, "ยอดจากสลิป");
-  const paidAt = String(input?.paidAt || "");
+  const paidAt = requireDate(input?.paidAt, "วันที่โอน");
   const expenseId = String(input?.expenseId || "");
   if (!paidAt || !expenseId) throw new Error("กรุณาเลือกวันที่โอนและรายการรายจ่ายด้วยตนเอง");
   const candidate = getTransferSlipCandidates(data, amount).find(entry => entry.id === expenseId);
