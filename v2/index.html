@@ -36,7 +36,7 @@
     <div class="field"><label>จำนวนเงิน (บาท)</label><input name="amount" type="number" min=".01" step=".01" required></div>
     <div class="field"><label>วันที่</label><input name="dueDate" type="date" required></div>
     <div class="field"><label>หมวดหมู่</label><input name="category" list="categoryOptions" placeholder="เลือกหรือพิมพ์เพิ่ม"><datalist id="categoryOptions"></datalist></div>
-    <div class="field"><label>ธนาคาร/ผู้ออกบัตร (ถ้ามี)</label><select name="bank" id="expenseBank"><option value="">ไม่ระบุ</option></select></div>
+    <div class="field"><label>ธนาคาร/ผู้ออกบัตร (ถ้ามี)</label><input name="bank" id="expenseBank" list="bankOptions" placeholder="ค้นหาหรือพิมพ์ชื่อธนาคาร"><datalist id="bankOptions"></datalist></div>
     <div class="field full"><label>ประเภท</label><select name="kind"><option value="normal">รายจ่ายทั่วไป</option><option value="credit">รายจ่ายบัตรเครดิต</option></select></div>
     <div class="field full hidden" id="creditNote"><p class="note">เลือกรายการนี้เป็นรายจ่ายบัตรเครดิต แล้วเลือกผู้ออกบัตรเพื่อใช้ในหน้าชำระบัตร</p></div>
     <div class="field full"><button type="submit">บันทึกรายจ่าย</button></div>
@@ -46,19 +46,19 @@
   <section id="tab-plans" class="hidden">
    <div class="panel"><h2>สร้างรายการประจำ</h2><form id="recurringForm" class="grid">
     <div class="field full"><label>ชื่อรายการ</label><input name="title" required></div><div class="field"><label>ยอดต่อเดือน</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>เริ่มวันที่</label><input name="startDate" type="date" required></div>
-    <div class="field"><label>หมวดหมู่</label><input name="category" list="categoryOptions"></div><div class="field"><label>ธนาคาร/บัตร</label><select name="bank" class="bankSelect"><option value="">ไม่ระบุ</option></select></div>
+    <div class="field"><label>หมวดหมู่</label><input name="category" list="categoryOptions"></div><div class="field"><label>ธนาคาร/บัตร</label><input name="bank" class="bankSelect" list="bankOptions" placeholder="ค้นหาหรือพิมพ์ชื่อธนาคาร"></div>
     <div class="field full"><label>ระยะเวลา</label><select name="durationMonths"><option value="0">ไม่สิ้นสุด</option><option value="3">3 เดือน</option><option value="6">6 เดือน</option><option value="12">12 เดือน</option><option value="24">24 เดือน</option><option value="36">36 เดือน</option><option value="custom">กำหนดเอง</option></select><input name="customDuration" class="hidden" type="number" min="1" max="360" placeholder="จำนวนเดือน"></div>
     <div class="field full"><button type="submit">สร้างรายการประจำ</button></div>
    </form></div>
    <div class="panel"><h2>สร้างแผนผ่อน</h2><form id="installmentForm" class="grid">
     <div class="field full"><label>ชื่อรายการ</label><input name="title" required></div><div class="field"><label>ยอดต่องวด</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>เริ่มงวดแรก</label><input name="startDate" type="date" required></div>
     <div class="field"><label>จำนวนงวดทั้งหมด</label><input name="totalMonths" type="number" min="1" max="120" required></div><div class="field"><label>หมวดหมู่</label><input name="category" list="categoryOptions"></div>
-    <div class="field"><label>ธนาคาร/บัตร</label><select name="bank" class="bankSelect"><option value="">ไม่ระบุ</option></select></div><div class="field full"><button type="submit">สร้างแผนผ่อน</button></div>
+    <div class="field"><label>ธนาคาร/บัตร</label><input name="bank" class="bankSelect" list="bankOptions" placeholder="ค้นหาหรือพิมพ์ชื่อธนาคาร"></div><div class="field full"><button type="submit">สร้างแผนผ่อน</button></div>
    </form></div>
    <div class="panel"><h2>รายการประจำและแผนผ่อน</h2><div id="planList" class="list"></div></div>
   </section>
   <section id="tab-card" class="hidden"><div class="panel"><h2>บันทึกชำระบัตรเครดิต</h2><form id="cardForm" class="grid">
-   <div class="field"><label>ธนาคาร/ผู้ออกบัตร</label><select name="issuer" class="bankSelect" required><option value="">เลือกบัตร</option></select></div><div class="field"><label>รอบบิล (เดือน)</label><input name="statementMonth" type="month" required></div>
+   <div class="field"><label>ธนาคาร/ผู้ออกบัตร</label><input name="issuer" class="bankSelect" list="bankOptions" required placeholder="ค้นหาธนาคาร/ผู้ออกบัตร"></div><div class="field"><label>รอบบิล (เดือน)</label><input name="statementMonth" type="month" required></div>
    <div class="field"><label>วันที่ชำระ</label><input name="paidAt" type="date" required></div><div class="field"><label>ยอดชำระตามใบแจ้งหนี้</label><input name="paymentAmount" type="number" min=".01" step=".01" required></div>
    <div class="field full"><label>เลขอ้างอิง (ถ้ามี)</label><input name="reference"></div>
    <div class="field full"><h3>เลือกรายการที่ชำระจริง</h3><div id="cardCandidates" class="list empty">เลือกบัตรและรอบบิลก่อน</div></div>
@@ -102,13 +102,13 @@ const firebaseConfig = {
  appId:"1:259720503620:web:22accdece7964d03d4f711"
 };
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
-const banks=["กสิกรไทย (KBank)","ไทยพาณิชย์ (SCB)","กรุงเทพ (BBL)","กรุงไทย (KTB)","กรุงศรีอยุธยา (BAY)","ทหารไทยธนชาต (ttb)","ออมสิน (GSB)","ซีไอเอ็มบี ไทย (CIMB)","ยูโอบี (UOB)","เกียรตินาคินภัทร (KKP)","ธนาคารอื่น"];
+const banks=["กสิกรไทย (KBank)","ไทยพาณิชย์ (SCB)","กรุงเทพ (BBL)","กรุงไทย (KTB)","กรุงศรีอยุธยา (BAY)","ทหารไทยธนชาต (ttb)","ยูโอบี (UOB)","ซีไอเอ็มบี ไทย (CIMB)","เกียรตินาคินภัทร (KKP)"];
 let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},ocrAmounts=[],toastTimer,initialized=false,fullSyncPromise=null,fullSyncUid=null,fullSyncScheduled=false;
 const $=id=>document.getElementById(id), money=n=>"฿"+Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2}), today=()=>new Date().toLocaleDateString("en-CA");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function notify(message){$("toast").textContent=message;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),2800)}
 function setStatus(s){$("syncStatus").textContent=s}
-function fillBankSelects(){document.querySelectorAll(".bankSelect,#expenseBank").forEach(el=>{const keep=el.value;const first=el.options[0]?.outerHTML||"";el.innerHTML=first+banks.map(x=>'<option value="'+safe(x)+'">'+safe(x)+'</option>').join("");el.value=keep})}
+function fillBankSelects(){$("bankOptions").innerHTML=banks.map(x=>'<option value="'+safe(x)+'">').join("")}
 fillBankSelects();
 function render(){
  const month=today().slice(0,7), entries=(data.entries||[]).filter(x=>!x.deletedAt), unpaid=entries.filter(x=>!x.paid);
