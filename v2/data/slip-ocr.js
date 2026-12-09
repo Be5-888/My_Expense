@@ -1,8 +1,9 @@
+import { processTemporarySlip } from "./temporary-slip.js";
+
 const TESSERACT_SCRIPTS = [
   "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js",
   "https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"
 ];
-import { processTemporarySlip } from "./temporary-slip.js";
 
 let enginePromise;
 
