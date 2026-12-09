@@ -1,33 +1,29 @@
 import { SCHEMA_VERSION, migrateLegacyData, normalizeData } from "./schema.js";
 
 const BACKUP_FORMAT = "my-expenses-backup";
-const TEMPORARY_IMAGE_FIELDS = ["slipImageDataUrl", "slipImage", "slipImageBlob", "imageDataUrl", "receiptImageDataUrl"];
+const TEMPORARY_IMAGE_KEY = /(?:slip|receipt|image|photo).*(?:image|photo|dataurl|blob)|^(?:image|photo|dataurl|blob)/i;
 
-function stripTemporaryImages(record) {
-  if (!record || typeof record !== "object" || Array.isArray(record)) return record;
-  const clean = { ...record };
-  for (const field of TEMPORARY_IMAGE_FIELDS) delete clean[field];
+function stripTemporaryImages(value) {
+  if (Array.isArray(value)) return value.map(stripTemporaryImages);
+  if (!value || typeof value !== "object") {
+    if (typeof value === "string" && /^(?:data:image\/|blob:)/i.test(value)) return undefined;
+    return value;
+  }
+  const clean = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (TEMPORARY_IMAGE_KEY.test(key)) continue;
+    const safeChild = stripTemporaryImages(child);
+    if (safeChild !== undefined) clean[key] = safeChild;
+  }
   return clean;
 }
 
 export function removeTemporarySlipData(input) {
-  const data = normalizeData(input);
-  return {
-    ...data,
-    entries: data.entries.map(stripTemporaryImages),
-    templates: data.templates.map(stripTemporaryImages),
-    cardPayments: data.cardPayments.map(stripTemporaryImages),
-    transferPayments: data.transferPayments.map(stripTemporaryImages)
-  };
+  return stripTemporaryImages(normalizeData(input));
 }
 
 export function createBackup(data, exportedAt = new Date().toISOString()) {
-  return {
-    format: BACKUP_FORMAT,
-    schemaVersion: SCHEMA_VERSION,
-    exportedAt,
-    data: removeTemporarySlipData(data)
-  };
+  return { format: BACKUP_FORMAT, schemaVersion: SCHEMA_VERSION, exportedAt, data: removeTemporarySlipData(data) };
 }
 
 export function serializeBackup(data) {
@@ -36,11 +32,8 @@ export function serializeBackup(data) {
 
 export function parseBackup(text) {
   let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error("ไฟล์สำรองไม่ใช่ JSON ที่ถูกต้อง");
-  }
+  try { parsed = JSON.parse(text); }
+  catch { throw new Error("ไฟล์สำรองไม่ใช่ JSON ที่ถูกต้อง"); }
   if (parsed && Array.isArray(parsed.entries) && Array.isArray(parsed.templates)) {
     return removeTemporarySlipData(migrateLegacyData(parsed));
   }
@@ -60,5 +53,5 @@ export function downloadBackup(data, filename = "my-expenses-backup.json") {
   anchor.href = url;
   anchor.download = filename;
   anchor.click();
-  queueMicrotask(() => URL.revokeObjectURL(url));
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
