@@ -315,7 +315,23 @@ $("ocrAmount").addEventListener("change",()=>{if($("ocrAmount").value)$("manualT
 $("manualTransferAmount").addEventListener("input",renderTransferCandidates);
 $("confirmTransfer").addEventListener("click",async()=>{const amount=Number($("manualTransferAmount").value || $("ocrAmount").value),expenseId=document.querySelector('[name="transferExpense"]:checked')?.value;try{if(!expenseId)throw Error("กรุณาเลือกรายการด้วยตนเอง");await persist(createTransferSlipPayment(data,{amount,expenseId,paidAt:$("transferDate").value}));$("ocrResult").classList.add("hidden");$("ocrStatus").textContent="ยืนยันรายการแล้ว รูปสลิปถูกเคลียร์แล้ว";$("manualTransferAmount").value="";ocrAmounts=[];notify("จับคู่รายการสำเร็จ")}catch(err){notify(err.message)}});
 $("cancelTransfer").addEventListener("click",()=>{$("ocrResult").classList.add("hidden");$("slipFile").value="";$("manualTransferAmount").value="";ocrAmounts=[];$("ocrStatus").textContent="ยกเลิกแล้ว ไม่เก็บรูปสลิป"});
-$("historyList").addEventListener("click",async e=>{const b=e.target.closest("[data-reverse]");if(!b||!confirm("ยืนยันย้อนรายการชำระนี้?"))return;try{const next=b.dataset.type==="credit-card"?reverseCardPayment(data,b.dataset.reverse):reverseTransferSlipPayment(data,b.dataset.reverse);await persist(next);notify("ย้อนรายการแล้ว")}catch(err){notify(err.message)}});
+$("historyList").addEventListener("click",async e=>{
+ const del=e.target.closest("[data-delete-history]");
+ if(del){const key=del.dataset.type==="credit-card"?"cardPayments":"transferPayments";if(!confirm("ลบประวัติการชำระนี้? รายการรายจ่ายเดิมจะไม่ถูกลบ"))return;await persist({...data,[key]:data[key].map(p=>p.id===del.dataset.deleteHistory?{...p,deletedAt:Date.now(),updatedAt:Date.now()}:p)});notify("ลบประวัติแล้ว");return}
+ const b=e.target.closest("[data-reverse]");if(!b)return;
+ if(!confirm("ยกเลิกการชำระนี้? รายการรายจ่ายที่ผูกอยู่จะกลับเป็นยังไม่ชำระ"))return;
+ try{
+  const paymentId=b.dataset.reverse,type=b.dataset.type;
+  const payment=(type==="credit-card"?data.cardPayments:data.transferPayments).find(p=>p.id===paymentId);
+  const ids=payment?.expenseIds||[];
+  const affected=data.entries.filter(x=>ids.includes(x.id)||x.paymentId===paymentId||x.transferSlipId===paymentId);
+  const month=(type==="credit-card"?payment?.statementMonth:affected[0]?.dueDate?.slice(0,7))||today().slice(0,7);
+  const next=type==="credit-card"?reverseCardPayment(data,paymentId):reverseTransferSlipPayment(data,paymentId);
+  await persist(next);
+  $("expenseMonthFilter").value=month;$("expenseFilter").value="all";render();showTab("expenses");
+  notify("ยกเลิกการชำระแล้ว รายการกลับไปอยู่ในรายการรายจ่าย");
+ }catch(err){notify(err.message)}
+});
 $("exportBtn").addEventListener("click",()=>downloadBackup(data));
 $("importFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{const imported=parseBackup(await file.text());if(confirm("แทนที่ข้อมูลปัจจุบันด้วย Backup นี้?")){const now=Date.now(),markMissing=(oldList,newList)=>{const ids=new Set(newList.map(x=>x.id));return [...newList,...oldList.filter(x=>!ids.has(x.id)).map(x=>({...x,deletedAt:now,updatedAt:now}))]};const replacement={...imported,entries:markMissing(data.entries,imported.entries),templates:markMissing(data.templates,imported.templates),cardPayments:markMissing(data.cardPayments,imported.cardPayments),transferPayments:markMissing(data.transferPayments,imported.transferPayments)};await persist(replacement);notify("นำเข้า Backup แล้ว")}}catch(err){notify(err.message)}finally{e.target.value=""}});
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
