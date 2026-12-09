@@ -3,7 +3,7 @@ const uniqueIds = values => [...new Set(Array.isArray(values) ? values.filter(Bo
 
 function requireDate(value, label) {
   const text = String(value || "");
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(text)) throw new Error(`${label} วันที่ไม่ถูกต้อง`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new Error(`${label} วันที่ไม่ถูกต้อง`);
   const [year, month, day] = text.split("-").map(Number);
   const date = new Date(year, month - 1, day);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
@@ -14,7 +14,7 @@ function requireDate(value, label) {
 
 function requireStatementMonth(value) {
   const text = String(value || "");
-  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(text)) throw new Error("รอบบิลไม่ถูกต้อง");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(text)) throw new Error("รอบบิลไม่ถูกต้อง");
   return text;
 }
 
