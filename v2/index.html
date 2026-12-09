@@ -230,10 +230,10 @@ $("ocrBtn").addEventListener("click",async()=>{
  $("ocrBtn").disabled=true;$("ocrStatus").textContent="กำลังอ่านสลิป…";$("ocrResult").classList.add("hidden");
  try{
   const result=await processSlipImage(file,{inputElement:input,onProgress:m=>{$("ocrStatus").textContent=m.status==="recognizing text"?"กำลังอ่านข้อความ "+Math.round((m.progress||0)*100)+"%":"กำลังเตรียม OCR…"}});
-  ocrAmounts=result.amountCandidates;$("manualTransferAmount").value=result.amountCandidates.length===1?String(result.amountCandidates[0]):"";$("ocrStatus").textContent=result.amountCandidates.length?"อ่านเสร็จแล้ว โปรดตรวจสอบยอดก่อนยืนยัน":"อ่านไม่พบยอดที่ระบุชัดเจน กรุณากรอกยอดเองในขั้นตอนจับคู่";
-  const select=$("ocrAmount");select.innerHTML=ocrAmounts.map(x=>'<option value="'+x+'">'+money(x)+'</option>').join("");if(!ocrAmounts.length)select.innerHTML='<option value="">ไม่พบยอดเงิน</option>';
+  ocrAmounts=result.amountCandidates;$("manualTransferAmount").value=result.amountCandidates.length===1?String(result.amountCandidates[0]):"";if(result.amountCandidates.length>1)$("ocrAmount").value="";$("ocrStatus").textContent=result.amountCandidates.length?"อ่านเสร็จแล้ว โปรดตรวจสอบยอดก่อนยืนยัน":"อ่านไม่พบยอดที่ระบุชัดเจน กรุณากรอกยอดเองในขั้นตอนจับคู่";
+  const select=$("ocrAmount");select.innerHTML=(ocrAmounts.length>1?'<option value="">เลือกยอดเงิน</option>':"")+ocrAmounts.map(x=>'<option value="'+x+'">'+money(x)+'</option>').join("");if(!ocrAmounts.length)select.innerHTML='<option value="">ไม่พบยอดเงิน</option>';
   $("ocrResult").classList.remove("hidden");$("transferDate").value=today();renderTransferCandidates();
- }catch(err){$("ocrStatus").textContent="OCR ไม่สำเร็จ: "+err.message;notify("OCR ไม่สำเร็จ")}
+ }catch(err){$("ocrStatus").textContent="OCR ไม่สำเร็จ: "+(err?.message||String(err));$("ocrAmount").innerHTML='<option value="">กรอกยอดเงินเอง</option>';$("manualTransferAmount").value="";$("transferDate").value=today();$("ocrResult").classList.remove("hidden");renderTransferCandidates();notify("OCR ไม่สำเร็จ สามารถกรอกยอดเงินเองได้")}
  finally{$("ocrBtn").disabled=false;input.value=""}
 });
 function renderTransferCandidates(){
