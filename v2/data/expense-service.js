@@ -6,6 +6,11 @@ function requireText(value, label) {
 
 function requireDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) throw new Error("กรุณาระบุวันที่ให้ถูกต้อง");
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    throw new Error("วันที่ไม่ถูกต้อง");
+  }
   return value;
 }
 
