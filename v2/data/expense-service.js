@@ -37,8 +37,11 @@ export function addExpense(data, input, createId = () => crypto.randomUUID()) {
 }
 
 export function addRecurringTemplate(data, input, createId = () => crypto.randomUUID()) {
-  const durationMonths = Math.floor(Number(input?.durationMonths) || 0);
-  if (durationMonths < 0 || durationMonths > 360) throw new Error("ระยะเวลารายการประจำต้องอยู่ระหว่าง 1–360 เดือน หรือไม่จำกัด");
+  const rawDuration = input?.durationMonths;
+  const durationMonths = rawDuration === "" || rawDuration === null || rawDuration === undefined ? 0 : Number(rawDuration);
+  if (!Number.isInteger(durationMonths) || durationMonths < 0 || durationMonths > 360) {
+    throw new Error("ระยะเวลารายการประจำต้องอยู่ระหว่าง 1–360 เดือน หรือไม่จำกัด");
+  }
   const startDate = requireDate(input?.startDate);
   const template = {
     id: requireId(createId),
