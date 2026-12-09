@@ -88,6 +88,7 @@ test("Firestore restore never rehydrates temporary slip images from local state"
 });
 
 import { createTemporarySlipSession, processTemporarySlip } from "../data/temporary-slip.js";
+import { extractSlipAmounts } from "../data/slip-ocr.js";
 
 test("temporary slip session releases file reference and preview URL once", () => {
   const file = { name: "slip.jpg" };
@@ -175,4 +176,23 @@ test("temporary slip cleanup clears the selected input and preview element", () 
   session.dispose();
   assert.equal(inputElement.value, "");
   assert.equal(attributes.has("src"), false);
+});
+
+
+test("slip OCR amount extraction returns unique currency and labeled values", () => {
+  assert.deepEqual(
+    extractSlipAmounts("ยอดเงิน 1,250.00 บาท\\nค่าธรรมเนียม 0.00\\nTHB 1,250.00"),
+    [1250]
+  );
+});
+
+test("slip OCR does not infer amounts from unrelated dates or account digits", () => {
+  assert.deepEqual(extractSlipAmounts("วันที่ 09/12/2026\\nบัญชี xxx123456"), []);
+});
+
+test("slip OCR preserves multiple distinct candidates for user confirmation", () => {
+  assert.deepEqual(
+    extractSlipAmounts("ยอดโอน 1,200.00 บาท\\nAmount 1,250.00 THB"),
+    [1200, 1250]
+  );
 });
