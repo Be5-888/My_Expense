@@ -84,7 +84,7 @@ window.addEventListener("error",e=>showError("JavaScript error: "+(e.message||"�
 window.addEventListener("unhandledrejection",e=>showError("ระบบทำงานผิดพลาด: "+(e.reason?.message||String(e.reason))));
 </script>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, doc, onSnapshot, writeBatch, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { createEmptyData, normalizeData, migrateLegacyData } from "./data/schema.js";
@@ -103,7 +103,7 @@ const firebaseConfig = {
  messagingSenderId:"259720503620",
  appId:"1:259720503620:web:22accdece7964d03d4f711"
 };
-const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const app=getApps().some(item=>item.name==="[DEFAULT]")?getApp():initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const banks=["กสิกรไทย (KBank)","ไทยพาณิชย์ (SCB)","กรุงเทพ (BBL)","กรุงไทย (KTB)","กรุงศรีอยุธยา (BAY)","ทหารไทยธนชาต (ttb)","ยูโอบี (UOB)","ซีไอเอ็มบี ไทย (CIMB)","เกียรตินาคินภัทร (KKP)"];
 let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},ocrAmounts=[],toastTimer,initialized=false,fullSyncPromise=null,fullSyncUid=null,fullSyncScheduled=false,fullSyncScheduledUid=null;
 const $=id=>document.getElementById(id), money=n=>"฿"+Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2}), today=()=>new Date().toLocaleDateString("en-CA");
