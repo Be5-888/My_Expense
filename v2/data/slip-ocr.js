@@ -1,4 +1,6 @@
 const TESSERACT_SCRIPT = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+import { processTemporarySlip } from "./temporary-slip.js";
+
 let enginePromise;
 
 function loadTesseract() {
@@ -60,4 +62,18 @@ export async function recognizeSlip(file, { onProgress = () => {} } = {}) {
   } finally {
     await worker.terminate();
   }
+}
+
+
+/** OCR a selected slip and always release its File, preview URL, and picker value. */
+export function processSlipImage(file, {
+  onProgress = () => {},
+  inputElement = null,
+  previewElement = null
+} = {}) {
+  return processTemporarySlip(
+    file,
+    temporaryFile => recognizeSlip(temporaryFile, { onProgress }),
+    { inputElement, previewElement }
+  );
 }
