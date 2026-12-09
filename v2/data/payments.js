@@ -25,7 +25,7 @@ function requirePositiveAmount(value, label) {
 }
 
 export function getCardPaymentCandidates(data, issuer, statementMonth) {
-  if (!issuer || !/^\d{4}-\d{2}$/.test(statementMonth || "")) return [];
+  if (!issuer || !/^\d{4}-(0[1-9]|1[0-2])$/.test(statementMonth || "")) return [];
   return (data.entries || []).filter(entry =>
     !entry.deletedAt &&
     !entry.paid &&
