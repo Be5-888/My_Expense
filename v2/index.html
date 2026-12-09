@@ -138,8 +138,9 @@ async function syncAllData(uid=user?.uid){
  if(fullSyncPromise&&fullSyncUid===uid)return fullSyncPromise;
  if(fullSyncPromise&&fullSyncUid!==uid)await fullSyncPromise;
  const task=(async()=>{
-  const mapped=toFirestoreCollections(data),ops=[];
-  for(const [name,records] of Object.entries(mapped))for(const record of records)ops.push({ref:doc(db,"users",uid,name,record.id),value:record});
+  const cloud=fromFirestoreCollections(remoteCollections);
+  const changed=diffFirestoreCollections(cloud,data),ops=[];
+  for(const [name,records] of Object.entries(changed))for(const record of records)ops.push({ref:doc(db,"users",uid,name,record.id),value:{...record,updatedAt:Date.now()}});
   try{for(let i=0;i<ops.length;i+=450){const batch=writeBatch(db);for(const op of ops.slice(i,i+450))batch.set(op.ref,op.value,{merge:false});await batch.commit()}setStatus("ซิงค์แล้ว")}
   catch(error){setStatus("รอซิงค์");console.error(error);notify("ข้อมูลอยู่ในเครื่อง รอซิงค์เมื่อเชื่อมต่อได้: "+error.message)}
  })();
