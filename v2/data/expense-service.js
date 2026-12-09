@@ -29,6 +29,7 @@ export function addExpense(data, input, createId = () => crypto.randomUUID()) {
     dueDate: requireDate(input?.dueDate),
     category: String(input?.category || "ทั่วไป").trim() || "ทั่วไป",
     bank: String(input?.bank || "").trim(),
+    paymentMethod: input?.kind === "credit" ? "credit-card" : "other",
     paid: false,
     createdAt: Date.now(),
     updatedAt: Date.now()
