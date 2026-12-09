@@ -20,6 +20,8 @@ try {
  await page.addInitScript(() => localStorage.setItem('__fakeFirestoreDocs', JSON.stringify([["users/first@example.com/previewData/main", { entries: [{ id: "legacy-cloud", title: "Legacy cloud item", amount: 88, dueDate: "2026-12-09", category: "ทั่วไป", bank: "" }], templates: [], cardPayments: [], transferPayments: [], categories: [], settings: {} }]])));
  await page.route(/https:\/\/(?:cdn\.jsdelivr\.net|unpkg\.com)\/(?:npm\/)?tesseract\.js@5\/dist\/tesseract\.min\.js/,route=>route.fulfill({status:200,contentType:"text/javascript",body:ocrMock}));
  await page.goto("http://127.0.0.1:"+address.port+"/",{waitUntil:"networkidle"});
+ assert.equal(await page.locator("#tab-slip").isVisible(),false,"slip tab must be hidden before selection");
+ assert.equal(await page.locator("#slipFile").getAttribute("capture"),null,"slip picker must allow gallery selection");
  assert.equal(await page.locator("#authScreen").isVisible(),true);
  await page.locator("#authEmail").fill("first@example.com");await page.locator("#authPassword").fill("password123");await page.locator("#loginBtn").click();
  await page.locator("#appScreen").waitFor({state:"visible"});await page.waitForFunction(()=>document.querySelector("#syncStatus")?.textContent==="ซิงค์แล้ว");await page.locator("#expenseList").getByText("Legacy cloud item",{exact:true}).waitFor();
