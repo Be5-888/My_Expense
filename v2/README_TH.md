@@ -22,9 +22,11 @@
 - `users/{uid}/categories/{categoryId}`
 - `users/{uid}/settings/{settingId}`
 
-## ข้อจำกัดปัจจุบัน
-- ยังไม่มี UI v2 ที่เชื่อมโมดูลเหล่านี้เข้าด้วยกัน
-- ยังไม่ถือว่า cloud sync หลายอุปกรณ์, conflict handling, OCR integration หรือ mobile UX พร้อมใช้งาน
+## สถานะ UI และการทดสอบ
+- `index.html`: มี UI สำหรับเข้าสู่ระบบ รายจ่าย รายการประจำ/ผ่อน ชำระบัตรเครดิต OCR สลิป ประวัติ และ Backup/Restore
+- เชื่อม Firebase Authentication และ Firestore collections แยกตาม UID; มีการตรวจ snapshot จากทุก collection และย้ายข้อมูลเดิมจาก `previewData/main` / `appData/main` โดยไม่ลบเอกสารต้นทาง
+- มี static UI checks เพิ่มเติมใน `scripts/check-v2.mjs`; ต้องผ่าน CI ก่อนถือว่าผ่าน
+- ยังต้องทดสอบ Firebase Rules จริง, สลับบัญชี, offline/online, conflict ระหว่างอุปกรณ์ และ OCR บนสลิปจริง/iPhone Safari
 - Firebase Storage ไม่ได้เปิดใช้
 - รูปสลิปต้องประมวลผลผ่าน `processSlipImage()` และไม่ถูกบันทึกลง localStorage, Firestore, Storage หรือ Backup; ตัว OCR ใช้ไฟล์ในเบราว์เซอร์และโหลดเฉพาะ engine/language data จาก CDN
 - ข้อมูล Firestore เดิมยังคงอยู่และไม่มีการรัน reset
