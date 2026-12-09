@@ -42,7 +42,7 @@ export function generateCurrentMonthEntries(templates, existingEntries, referenc
     if (due < monthStart || due > monthEnd) continue;
 
     if (template.type === "installment") {
-      const total = Math.floor(Number(template.totalMonths));
+      const total = Number(template.totalMonths);
       const installmentNumber = offset + 1;
       if (!Number.isInteger(total) || total < 1 || installmentNumber > total) continue;
       if (Array.isArray(template.skippedNumbers) && template.skippedNumbers.includes(installmentNumber)) continue;
