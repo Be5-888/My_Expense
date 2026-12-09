@@ -211,9 +211,12 @@ test("Firestore adapter always scopes reads and writes to the supplied UID", asy
     deleteDoc: async ref => calls.push({ type: "delete", path: ref.path })
   };
   assert.equal(userCollection({}, "uid-123", "expenses", sdk).path, "users/uid-123/expenses");
-  await putUserRecord({}, "uid-123", "expenses", { id: "expense-1", amount: 99 }, sdk);
+  await putUserRecord({}, "uid-123", "expenses", {
+    id: "expense-1", amount: 99, slipImageDataUrl: "data:image/jpeg;base64,secret"
+  }, sdk);
   await removeUserRecord({}, "uid-123", "expenses", "expense-1", sdk);
   assert.equal(calls[0].path, "users/uid-123/expenses/expense-1");
+  assert.equal("slipImageDataUrl" in calls[0].value, false);
   assert.equal(calls[1].path, "users/uid-123/expenses/expense-1");
   assert.throws(() => userCollection({}, "", "expenses", sdk), /UID/);
   assert.throws(() => userCollection({}, "uid-123", "users", sdk), /Unknown/);
