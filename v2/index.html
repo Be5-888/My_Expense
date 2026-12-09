@@ -70,6 +70,20 @@ input[type="date"]{display:block!important;box-sizing:border-box!important;width
 </div>
 <div id="toast" class="toast hidden"></div>
 <script type="module">
+import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+const config={apiKey:"AIzaSyACdFenKBgSwCX_JZhAiw8ZkhnaOzsU-I0",authDomain:"my-expenses-tarr.firebaseapp.com",projectId:"my-expenses-tarr",messagingSenderId:"259720503620",appId:"1:259720503620:web:22accdece7964d03d4f711"};
+const app=getApps().some(item=>item.name==="[DEFAULT]")?getApp():initializeApp(config);
+const auth=getAuth(app),errorBox=document.getElementById("authError"),email=document.getElementById("authEmail"),password=document.getElementById("authPassword");
+function showError(message){if(errorBox)errorBox.textContent=message}
+function credentials(){const e=email?.value.trim()||"",p=password?.value||"";if(!e||!p)throw new Error("กรุณากรอกอีเมลและรหัสผ่าน");return {email:e,password:p}}
+document.getElementById("loginBtn")?.addEventListener("click",async()=>{showError("กำลังเข้าสู่ระบบ…");try{const c=credentials();await signInWithEmailAndPassword(auth,c.email,c.password);showError("")}catch(e){showError(e.code?e.code+": "+e.message:e.message);console.error("Sign-in failed",e)}});
+document.getElementById("registerBtn")?.addEventListener("click",async()=>{showError("กำลังสมัครสมาชิก…");try{const c=credentials();await createUserWithEmailAndPassword(auth,c.email,c.password);showError("")}catch(e){showError(e.code?e.code+": "+e.message:e.message);console.error("Registration failed",e)}});
+document.getElementById("resetBtn")?.addEventListener("click",async()=>{showError("กำลังส่งลิงก์รีเซ็ตรหัสผ่าน…");try{const e=email?.value.trim()||"";if(!e)throw new Error("กรุณากรอกอีเมลก่อน");await sendPasswordResetEmail(auth,e);showError("ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว กรุณาตรวจสอบอีเมล")}catch(e){showError(e.code?e.code+": "+e.message:e.message);console.error("Password reset failed",e)}});
+window.addEventListener("error",e=>showError("JavaScript error: "+(e.message||"ไม่ทราบสาเหตุ")));
+window.addEventListener("unhandledrejection",e=>showError("ระบบทำงานผิดพลาด: "+(e.reason?.message||String(e.reason))));
+</script>
+<script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, doc, onSnapshot, writeBatch, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -289,9 +303,6 @@ $("cancelTransfer").addEventListener("click",()=>{$("ocrResult").classList.add("
 $("historyList").addEventListener("click",async e=>{const b=e.target.closest("[data-reverse]");if(!b||!confirm("ยืนยันย้อนรายการชำระนี้?"))return;try{const next=b.dataset.type==="credit-card"?reverseCardPayment(data,b.dataset.reverse):reverseTransferSlipPayment(data,b.dataset.reverse);await persist(next);notify("ย้อนรายการแล้ว")}catch(err){notify(err.message)}});
 $("exportBtn").addEventListener("click",()=>downloadBackup(data));
 $("importFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{const imported=parseBackup(await file.text());if(confirm("แทนที่ข้อมูลปัจจุบันด้วย Backup นี้?")){const now=Date.now(),markMissing=(oldList,newList)=>{const ids=new Set(newList.map(x=>x.id));return [...newList,...oldList.filter(x=>!ids.has(x.id)).map(x=>({...x,deletedAt:now,updatedAt:now}))]};const replacement={...imported,entries:markMissing(data.entries,imported.entries),templates:markMissing(data.templates,imported.templates),cardPayments:markMissing(data.cardPayments,imported.cardPayments),transferPayments:markMissing(data.transferPayments,imported.transferPayments)};await persist(replacement);notify("นำเข้า Backup แล้ว")}}catch(err){notify(err.message)}finally{e.target.value=""}});
-$("loginBtn").addEventListener("click",async()=>{try{await signInWithEmailAndPassword(auth,$("authEmail").value,$("authPassword").value);$("authError").textContent=""}catch(e){$("authError").textContent=e.message}});
-$("registerBtn").addEventListener("click",async()=>{try{await createUserWithEmailAndPassword(auth,$("authEmail").value,$("authPassword").value);$("authError").textContent=""}catch(e){$("authError").textContent=e.message}});
-$("resetBtn").addEventListener("click",async()=>{try{await sendPasswordResetEmail(auth,$("authEmail").value);$("authError").textContent="ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว"}catch(e){$("authError").textContent=e.message}});
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 onAuthStateChanged(auth,u=>{
  user=u;stopWatch();
