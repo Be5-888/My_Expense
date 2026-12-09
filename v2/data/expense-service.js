@@ -97,15 +97,22 @@ export function stopRecurringTemplate(data, templateId) {
 
 export function skipInstallment(data, templateId, installmentNumber) {
   const number = Math.floor(Number(installmentNumber));
-  const templates = (data.templates || []).map(template => {
-    if (template.id !== templateId || template.type !== "installment") return template;
-    if (!Number.isInteger(number) || number < 1 || number > Number(template.totalMonths)) {
-      throw new Error("ลำดับงวดไม่ถูกต้อง");
-    }
-    const skippedNumbers = [...new Set([...(template.skippedNumbers || []), number])];
-    return { ...template, skippedNumbers, updatedAt: Date.now() };
-  });
-  return { ...data, templates };
+  const template = (data.templates || []).find(item => item.id === templateId && item.type === "installment");
+  if (!template) throw new Error("ไม่พบแผนผ่อน");
+  if (!Number.isInteger(number) || number < 1 || number > Number(template.totalMonths)) {
+    throw new Error("ลำดับงวดไม่ถูกต้อง");
+  }
+  const installmentKey = `${templateId}:${number}`;
+  const current = (data.entries || []).find(entry => entry.installmentKey === installmentKey && !entry.deletedAt);
+  if (current?.paid) throw new Error("งวดนี้ชำระแล้ว ไม่สามารถข้ามได้");
+  const now = Date.now();
+  const templates = data.templates.map(item => item.id === templateId
+    ? { ...item, skippedNumbers: [...new Set([...(item.skippedNumbers || []), number])], updatedAt: now }
+    : item);
+  const entries = (data.entries || []).map(entry => entry.installmentKey === installmentKey
+    ? { ...entry, deletedAt: now, updatedAt: now }
+    : entry);
+  return { ...data, templates, entries };
 }
 
 export function addCustomCategory(data, name) {
