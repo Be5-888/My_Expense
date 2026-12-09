@@ -1,0 +1,106 @@
+function requireText(value, label) {
+  const text = String(value || "").trim();
+  if (!text) throw new Error(`${label} ต้องไม่เว้นว่าง`);
+  return text;
+}
+
+function requireDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) throw new Error("กรุณาระบุวันที่ให้ถูกต้อง");
+  return value;
+}
+
+function requireAmount(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("จำนวนเงินต้องมากกว่า 0");
+  return amount;
+}
+
+function requireId(createId) {
+  const id = createId();
+  if (!id) throw new Error("ไม่สามารถสร้างรหัสรายการได้");
+  return id;
+}
+
+export function addExpense(data, input, createId = () => crypto.randomUUID()) {
+  const entry = {
+    id: requireId(createId),
+    title: requireText(input?.title, "ชื่อรายการ"),
+    amount: requireAmount(input?.amount),
+    dueDate: requireDate(input?.dueDate),
+    category: String(input?.category || "ทั่วไป").trim() || "ทั่วไป",
+    bank: String(input?.bank || "").trim(),
+    paid: false,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  return { ...data, entries: [...(data.entries || []), entry] };
+}
+
+export function addRecurringTemplate(data, input, createId = () => crypto.randomUUID()) {
+  const durationMonths = Math.floor(Number(input?.durationMonths) || 0);
+  if (durationMonths < 0 || durationMonths > 360) throw new Error("ระยะเวลารายการประจำต้องอยู่ระหว่าง 1–360 เดือน หรือไม่จำกัด");
+  const startDate = requireDate(input?.startDate);
+  const template = {
+    id: requireId(createId),
+    type: "recurring",
+    title: requireText(input?.title, "ชื่อรายการ"),
+    amount: requireAmount(input?.amount),
+    startDate,
+    day: Number(startDate.slice(-2)),
+    durationMonths,
+    category: String(input?.category || "ทั่วไป").trim() || "ทั่วไป",
+    bank: String(input?.bank || "").trim(),
+    active: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  return { ...data, templates: [...(data.templates || []), template] };
+}
+
+export function addInstallmentPlan(data, input, createId = () => crypto.randomUUID()) {
+  const totalMonths = Math.floor(Number(input?.totalMonths));
+  if (!Number.isInteger(totalMonths) || totalMonths < 1 || totalMonths > 120) throw new Error("จำนวนงวดต้องอยู่ระหว่าง 1–120 เดือน");
+  const startDate = requireDate(input?.startDate);
+  const template = {
+    id: requireId(createId),
+    type: "installment",
+    title: requireText(input?.title, "ชื่อรายการ"),
+    amount: requireAmount(input?.amount),
+    startDate,
+    day: Number(startDate.slice(-2)),
+    totalMonths,
+    skippedNumbers: [],
+    category: String(input?.category || "ทั่วไป").trim() || "ทั่วไป",
+    bank: String(input?.bank || "").trim(),
+    active: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  return { ...data, templates: [...(data.templates || []), template] };
+}
+
+export function stopRecurringTemplate(data, templateId) {
+  const templates = (data.templates || []).map(template => template.id === templateId && template.type !== "installment"
+    ? { ...template, active: false, stoppedAt: Date.now(), updatedAt: Date.now() }
+    : template);
+  return { ...data, templates };
+}
+
+export function skipInstallment(data, templateId, installmentNumber) {
+  const number = Math.floor(Number(installmentNumber));
+  const templates = (data.templates || []).map(template => {
+    if (template.id !== templateId || template.type !== "installment") return template;
+    if (!Number.isInteger(number) || number < 1 || number > Number(template.totalMonths)) {
+      throw new Error("ลำดับงวดไม่ถูกต้อง");
+    }
+    const skippedNumbers = [...new Set([...(template.skippedNumbers || []), number])];
+    return { ...template, skippedNumbers, updatedAt: Date.now() };
+  });
+  return { ...data, templates };
+}
+
+export function addCustomCategory(data, name) {
+  const category = requireText(name, "ชื่อหมวดหมู่");
+  const categories = [...new Set([...(data.categories || []), category])];
+  return { ...data, categories };
+}
