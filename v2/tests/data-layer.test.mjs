@@ -85,3 +85,52 @@ test("Firestore restore never rehydrates temporary slip images from local state"
   assert.equal(restored.cardPayments.length, 1);
   assert.equal("slipImageDataUrl" in restored.cardPayments[0], false);
 });
+
+import { createTemporarySlipSession, processTemporarySlip } from "../data/temporary-slip.js";
+
+test("temporary slip session releases file reference and preview URL once", () => {
+  const file = { name: "slip.jpg" };
+  const revoked = [];
+  let released = 0;
+  const session = createTemporarySlipSession(file, {
+    createUrl: value => value.name + "-preview",
+    revokeUrl: url => revoked.push(url),
+    onRelease: () => released++
+  });
+  assert.equal(session.file, file);
+  assert.equal(session.previewUrl, "slip.jpg-preview");
+  session.dispose();
+  session.dispose();
+  assert.deepEqual(revoked, ["slip.jpg-preview"]);
+  assert.equal(released, 1);
+  assert.equal(session.previewUrl, null);
+  assert.throws(() => session.file, /เคลียร์แล้ว/);
+});
+
+test("temporary slip processing releases the image after OCR succeeds", async () => {
+  const revoked = [];
+  let released = 0;
+  const result = await processTemporarySlip({ name: "slip.png" }, async file => {
+    assert.equal(file.name, "slip.png");
+    return { amount: 1234 };
+  }, {
+    createUrl: () => "blob:temporary",
+    revokeUrl: url => revoked.push(url),
+    onRelease: () => released++
+  });
+  assert.deepEqual(result, { amount: 1234 });
+  assert.deepEqual(revoked, ["blob:temporary"]);
+  assert.equal(released, 1);
+});
+
+test("temporary slip processing releases the image when OCR throws", async () => {
+  const revoked = [];
+  await assert.rejects(
+    processTemporarySlip({ name: "slip.png" }, async () => { throw new Error("OCR failed"); }, {
+      createUrl: () => "blob:temporary",
+      revokeUrl: url => revoked.push(url)
+    }),
+    /OCR failed/
+  );
+  assert.deepEqual(revoked, ["blob:temporary"]);
+});
