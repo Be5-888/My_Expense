@@ -12,6 +12,7 @@
 - `data/slip-ocr.js`: OCR ภาษาไทย/อังกฤษในเบราว์เซอร์ด้วย Tesseract.js และแยกยอดเงินเป็น candidate โดยไม่เลือกหรือจับคู่ให้อัตโนมัติ
 - `data/recurrence.js`: สร้างรายการประจำเฉพาะวันที่ยังไม่ผ่าน และสร้างงวดผ่อนพร้อมลำดับงวด/จำนวนงวด
 - `data/payments.js`: จัดสรรการชำระบัตรเครดิตเฉพาะรายการที่เลือก รองรับชำระบางส่วนและการย้อนรายการโดยเก็บประวัติ
+- `data/sync-merge.js`: รวมข้อมูล Cloud/Local โดยเลือก revision ที่ใหม่กว่าและส่งเฉพาะรายการที่เปลี่ยน เพื่อลดการเขียนทับข้อมูลจากอุปกรณ์อื่น
 - `data/expense-service.js`: สร้างรายจ่าย รายการประจำ แผนผ่อน ปิดรายการประจำ ข้ามงวด และเพิ่มหมวดหมู่เอง
 
 ## Firestore collections เป้าหมาย
@@ -26,7 +27,8 @@
 - `index.html`: มี UI สำหรับเข้าสู่ระบบ รายจ่าย รายการประจำ/ผ่อน ชำระบัตรเครดิต OCR สลิป ประวัติ และ Backup/Restore
 - เชื่อม Firebase Authentication และ Firestore collections แยกตาม UID; มีการตรวจ snapshot จากทุก collection และย้ายข้อมูลเดิมจาก `previewData/main` / `appData/main` โดยไม่ลบเอกสารต้นทาง
 - มี static UI checks เพิ่มเติมใน `scripts/check-v2.mjs`; ต้องผ่าน CI ก่อนถือว่าผ่าน
-- ยังต้องทดสอบ Firebase Rules จริง, สลับบัญชี, offline/online, conflict ระหว่างอุปกรณ์ และ OCR บนสลิปจริง/iPhone Safari
+- CI ผ่าน Unit tests 37 รายการ และ Playwright E2E บน Chromium: login, legacy migration โดยเก็บเอกสารเดิม, รายจ่าย, รายการประจำ/ผ่อน, OCR mock ทั้งยอดเดียว/หลายยอด/อ่านไม่สำเร็จ, เลือกจับคู่เอง, ชำระบัตรบางรายการ, history, Backup/Restore, UID isolation, cross-tab sync mock และ layout มือถือ/เดสก์ท็อป
+- ยังไม่ได้ทดสอบกับ Firebase project จริง/Rules ที่ Publish แล้ว, สลิปธนาคารจริง, iPhone Safari จริง หรือ network offline จริง; ต้องทดสอบภายนอก CI ก่อนเปิดใช้งาน Production
 - Firebase Storage ไม่ได้เปิดใช้
 - รูปสลิปต้องประมวลผลผ่าน `processSlipImage()` และไม่ถูกบันทึกลง localStorage, Firestore, Storage หรือ Backup; ตัว OCR ใช้ไฟล์ในเบราว์เซอร์และโหลดเฉพาะ engine/language data จาก CDN
 - ข้อมูล Firestore เดิมยังคงอยู่และไม่มีการรัน reset
