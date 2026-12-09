@@ -103,7 +103,7 @@ const firebaseConfig = {
 };
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const banks=["กสิกรไทย (KBank)","ไทยพาณิชย์ (SCB)","กรุงเทพ (BBL)","กรุงไทย (KTB)","กรุงศรีอยุธยา (BAY)","ทหารไทยธนชาต (ttb)","ออมสิน (GSB)","ซีไอเอ็มบี ไทย (CIMB)","ยูโอบี (UOB)","เกียรตินาคินภัทร (KKP)","ธนาคารอื่น"];
-let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},activeTab="expenses",selectedTransfer=null,ocrAmounts=[],syncing=false,toastTimer,initialized=false;
+let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},activeTab="expenses",selectedTransfer=null,ocrAmounts=[],syncing=false,toastTimer,initialized=false,fullSyncPromise=null;
 const $=id=>document.getElementById(id), money=n=>"฿"+Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2}), today=()=>new Date().toLocaleDateString("en-CA");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function notify(message){$("toast").textContent=message;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),2800)}
@@ -135,10 +135,14 @@ function renderHistory(){
 }
 async function syncAllData(uid=user?.uid){
  if(!uid)return;
- const mapped=toFirestoreCollections(data),ops=[];
- for(const [name,records] of Object.entries(mapped))for(const record of records)ops.push({ref:doc(db,"users",uid,name,record.id),value:record});
- try{for(let i=0;i<ops.length;i+=450){const batch=writeBatch(db);for(const op of ops.slice(i,i+450))batch.set(op.ref,op.value,{merge:false});await batch.commit()}setStatus("ซิงค์แล้ว")}
- catch(error){setStatus("รอซิงค์");console.error(error);notify("ข้อมูลอยู่ในเครื่อง รอซิงค์เมื่อเชื่อมต่อได้: "+error.message)}
+ if(fullSyncPromise)return fullSyncPromise;
+ fullSyncPromise=(async()=>{
+  const mapped=toFirestoreCollections(data),ops=[];
+  for(const [name,records] of Object.entries(mapped))for(const record of records)ops.push({ref:doc(db,"users",uid,name,record.id),value:record});
+  try{for(let i=0;i<ops.length;i+=450){const batch=writeBatch(db);for(const op of ops.slice(i,i+450))batch.set(op.ref,op.value,{merge:false});await batch.commit()}setStatus("ซิงค์แล้ว")}
+  catch(error){setStatus("รอซิงค์");console.error(error);notify("ข้อมูลอยู่ในเครื่อง รอซิงค์เมื่อเชื่อมต่อได้: "+error.message)}
+ })();
+ try{await fullSyncPromise}finally{fullSyncPromise=null}
 }
 async function persist(next){
  if(!user?.uid)return;
