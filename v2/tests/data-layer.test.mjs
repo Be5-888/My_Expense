@@ -89,7 +89,7 @@ test("Firestore restore never rehydrates temporary slip images from local state"
 
 import { createTemporarySlipSession, processTemporarySlip } from "../data/temporary-slip.js";
 import { extractSlipAmounts } from "../data/slip-ocr.js";
-import { userCollection, putUserRecord, removeUserRecord, watchAllUserCollections } from "../data/firestore-store.js";
+import { userCollection, putUserRecord, removeUserRecord, watchAllUserCollections, subscribeUserData } from "../data/firestore-store.js";
 import { generateCurrentMonthEntries } from "../data/recurrence.js";
 import { createCardPayment, reverseCardPayment, getCardPaymentCandidates, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment } from "../data/payments.js";
 import { addExpense, addRecurringTemplate, addInstallmentPlan, stopRecurringTemplate, skipInstallment, addCustomCategory } from "../data/expense-service.js";
@@ -374,4 +374,24 @@ test("custom categories are trimmed and deduplicated", () => {
 test("inactive recurring templates stop producing new monthly entries", () => {
   const template = { id: "r-stop", type: "recurring", title: "Rent", amount: 9000, startDate: "2026-12-01", durationMonths: 0, active: false };
   assert.deepEqual(generateCurrentMonthEntries([template], [], new Date(2026, 11, 9, 12)), []);
+});
+
+
+test("Firestore subscription emits normalized data only after every collection loads", () => {
+  const subscriptions = [];
+  let emitted;
+  const sdk = {
+    collection: (_db, ...parts) => ({ path: parts.join("/") }),
+    onSnapshot: (ref, onNext) => {
+      subscriptions.push({ ref, onNext });
+      return () => {};
+    }
+  };
+  subscribeUserData({}, "uid-live", { onData: data => { emitted = data; } }, sdk);
+  subscriptions.slice(0, 5).forEach(item => item.onNext({ docs: [] }));
+  assert.equal(emitted, undefined);
+  subscriptions[5].onNext({ docs: [] });
+  assert.ok(emitted);
+  assert.deepEqual(emitted.entries, []);
+  assert.deepEqual(emitted.templates, []);
 });
