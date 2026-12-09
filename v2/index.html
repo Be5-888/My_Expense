@@ -334,7 +334,7 @@ onAuthStateChanged(auth,u=>{
  if(!u){data=createEmptyData();$("appScreen").classList.add("hidden");$("authScreen").classList.remove("hidden");return}
  $("authScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");$("accountLabel").textContent=u.email||"บัญชีผู้ใช้";data=loadLocalData(u.uid);render();startWatch(u.uid);
 });
-$("expenseForm").elements.dueDate.value=today();$("expenseMonthFilter").value=today().slice(0,7);$("expenseMonthFilter").addEventListener("change",render);$("expenseFilter").addEventListener("change",render);updateExpenseTypeFields();
+$("expenseForm").elements.dueDate.value=today();$("expenseMonthFilter").value=today().slice(0,7);$("expenseMonthFilter").addEventListener("change",async()=>{try{const selected=$("expenseMonthFilter").value,current=today().slice(0,7);if(selected&&selected>=current){const [year,month]=selected.split("-").map(Number);const referenceDate=selected===current?new Date():new Date(year,month-1,1,12);const generated=generateCurrentMonthEntries(data.templates,data.entries,referenceDate);if(generated.length)await persist({...data,entries:[...data.entries,...generated]});else render()}else render()}catch(err){notify("สร้างรายการของเดือนที่เลือกไม่ได้: "+err.message)}});$("expenseFilter").addEventListener("change",render);updateExpenseTypeFields();
 $("cardForm").elements.paidAt.value=today();$("cardForm").elements.statementMonth.value=today().slice(0,7);
 </script>
 </body></html>
