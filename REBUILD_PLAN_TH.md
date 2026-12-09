@@ -15,7 +15,7 @@
 - มี automated tests สำหรับ schema, migration, backup และ mapping
 - มี UI v2 เชื่อมโมดูลหลักและ Firebase Authentication/Firestore collections แล้วบน branch แยก
 - เพิ่ม static checks และ Playwright E2E: migration legacy Cloud/Local โดยไม่ลบต้นฉบับ, multi-tab sync mock, offline/online recovery mock, account isolation, recurring/installment, slip OCR flow mock, card payment, Backup/Restore, mobile/desktop layout
-- CI ล่าสุดผ่าน Unit tests 39 รายการ และ Browser E2E บน Chromium
+- CI ล่าสุดผ่าน Unit tests 40 รายการ และ Browser E2E บน Chromium
 - ยังต้องยืนยัน Firebase Rules ที่ Publish จริง, ทดสอบกับ Firebase project จริง, OCR กับสลิปจริง, offline/online จริง และ Safari บน iPhone ก่อน Production
 - Firestore เดิมยังไม่ถูกลบ; Production ยังไม่เปลี่ยน
 
