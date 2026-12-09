@@ -92,6 +92,7 @@ import { extractSlipAmounts } from "../data/slip-ocr.js";
 import { userCollection, putUserRecord, removeUserRecord, watchAllUserCollections } from "../data/firestore-store.js";
 import { generateCurrentMonthEntries } from "../data/recurrence.js";
 import { createCardPayment, reverseCardPayment, getCardPaymentCandidates, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment } from "../data/payments.js";
+import { addExpense, addRecurringTemplate, addInstallmentPlan, stopRecurringTemplate, skipInstallment, addCustomCategory } from "../data/expense-service.js";
 
 test("temporary slip session releases file reference and preview URL once", () => {
   const file = { name: "slip.jpg" };
@@ -317,4 +318,51 @@ test("reversing a transfer slip keeps history and unpays only its linked expense
   assert.equal(result.entries.find(x => x.id === "a").paid, false);
   assert.equal(result.entries.find(x => x.id === "b").paid, true);
   assert.equal(result.transferPayments[0].status, "reversed");
+});
+
+
+test("expense creation validates required fields and stores a normal expense", () => {
+  const result = addExpense({ entries: [] }, {
+    title: "Internet", amount: 590, dueDate: "2026-12-20", category: "บ้าน", bank: ""
+  }, () => "expense-1");
+  assert.equal(result.entries[0].id, "expense-1");
+  assert.equal(result.entries[0].paid, false);
+  assert.throws(() => addExpense({ entries: [] }, { title: "", amount: 0 }), /ชื่อรายการ/);
+});
+
+test("recurring creation stores one template and does not create a normal expense", () => {
+  const result = addRecurringTemplate({ entries: [], templates: [] }, {
+    title: "Rent", amount: 9000, startDate: "2026-12-15", durationMonths: 0
+  }, () => "recurring-1");
+  assert.equal(result.templates.length, 1);
+  assert.equal(result.templates[0].type, "recurring");
+  assert.equal(result.templates[0].durationMonths, 0);
+  assert.equal(result.entries.length, 0);
+});
+
+test("installment plans have a fixed number of months and can skip a single installment", () => {
+  const created = addInstallmentPlan({ templates: [] }, {
+    title: "Phone", amount: 1500, startDate: "2026-12-10", totalMonths: 12
+  }, () => "installment-1");
+  const skipped = skipInstallment(created, "installment-1", 3);
+  assert.equal(skipped.templates[0].totalMonths, 12);
+  assert.deepEqual(skipped.templates[0].skippedNumbers, [3]);
+  assert.throws(() => addInstallmentPlan({ templates: [] }, {
+    title: "Bad", amount: 1, startDate: "2026-12-10", totalMonths: 0
+  }), /จำนวนงวด/);
+});
+
+test("stopping a recurring template does not remove historical expense entries", () => {
+  const source = {
+    entries: [{ id: "old", recurringKey: "r1:2026-11" }],
+    templates: [{ id: "r1", type: "recurring", active: true }]
+  };
+  const result = stopRecurringTemplate(source, "r1");
+  assert.equal(result.templates[0].active, false);
+  assert.equal(result.entries.length, 1);
+});
+
+test("custom categories are trimmed and deduplicated", () => {
+  const result = addCustomCategory({ categories: ["Food"] }, " Food ");
+  assert.deepEqual(result.categories, ["Food"]);
 });
