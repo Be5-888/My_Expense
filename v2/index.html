@@ -174,29 +174,27 @@ function startWatch(uid){
     const cloud=fromFirestoreCollections(remoteCollections);
     const local=loadLocalData(uid);
     const hasCloud=Object.values(remoteCollections).some(a=>a.length);
-    if(hasCloud){const merged=mergeCloudAndLocal(local,cloud);data=merged.data;saveLocalData(uid,data);render();if(merged.needsUpload)scheduleFullSync(uid)}
-    else {
-     const [oldPreview,oldApp]=await Promise.all([
-      getDoc(doc(db,"users",uid,"previewData","main")),
-      getDoc(doc(db,"users",uid,"appData","main"))
-     ]);
-     const oldDocs=[oldPreview,oldApp].filter(s=>s.exists()).map(s=>s.data());
-     if(oldDocs.length){
-      const merged={entries:[],templates:[],cardPayments:[],transferPayments:[],categories:[],settings:{}};
-      for(const legacy of oldDocs){
-       const migrated=migrateLegacyData(legacy);
-       for(const key of ["entries","templates","cardPayments","transferPayments","categories"]){
-        const map=new Map(merged[key].map(item=>[typeof item==="string"?item:item.id,item]));
-        for(const item of migrated[key])map.set(typeof item==="string"?item:item.id,item);
-        merged[key]=[...map.values()];
-       }
-       merged.settings={...merged.settings,...migrated.settings};
-      }
-      data=normalizeData(merged);saveLocalData(uid,data);await syncAllData(uid);
-      notify("นำเข้าข้อมูลเดิมจาก Cloud แล้ว โดยเก็บเอกสารเดิมไว้");
-     }else if(local.entries.length||local.templates.length||local.categories.length||local.cardPayments.length||local.transferPayments.length){data=local;await syncAllData(uid)}
-     else{data=createEmptyData();saveLocalData(uid,data)}
+    const [oldPreview,oldApp]=await Promise.all([
+     getDoc(doc(db,"users",uid,"previewData","main")),
+     getDoc(doc(db,"users",uid,"appData","main"))
+    ]);
+    const oldDocs=[oldPreview,oldApp].filter(s=>s.exists()).map(s=>s.data());
+    const legacyData=createEmptyData();
+    for(const legacy of oldDocs){
+     const migrated=migrateLegacyData(legacy);
+     for(const key of ["entries","templates","cardPayments","transferPayments","categories"]){
+      const map=new Map(legacyData[key].map(item=>[typeof item==="string"?item:item.id,item]));
+      for(const item of migrated[key])map.set(typeof item==="string"?item:item.id,item);
+      legacyData[key]=[...map.values()];
+     }
+     legacyData.settings={...legacyData.settings,...migrated.settings};
     }
+    const withLegacy=oldDocs.length?mergeCloudAndLocal(legacyData,cloud):{data:cloud,needsUpload:false};
+    const merged=mergeCloudAndLocal(local,withLegacy.data);
+    data=merged.data;saveLocalData(uid,data);render();
+    if(withLegacy.needsUpload||merged.needsUpload||(!hasCloud&&oldDocs.length))scheduleFullSync(uid);
+    if(oldDocs.length)notify("รวมข้อมูลเดิมจาก Cloud และข้อมูลในเครื่องแล้ว โดยเก็บเอกสารเดิมไว้");
+    else if(!hasCloud&&(local.entries.length||local.templates.length||local.categories.length||local.cardPayments.length||local.transferPayments.length))scheduleFullSync(uid);
     const generated=generateCurrentMonthEntries(data.templates,data.entries,new Date());
     if(generated.length)await persist({...data,entries:[...data.entries,...generated]});
     render();setStatus("ซิงค์แล้ว");
@@ -217,7 +215,7 @@ $("expenseForm").kind.addEventListener("change",()=>{$("creditNote").classList.t
 $("expenseForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{let next=addExpense(data,Object.fromEntries(f));if(f.get("kind")==="credit"&&!f.get("bank"))throw Error("กรุณาเลือกผู้ออกบัตร");if(f.get("category"))next=addCustomCategory(next,f.get("category"));await persist(next);e.currentTarget.reset();$("expenseForm").elements.dueDate.value=today();notify("บันทึกรายจ่ายแล้ว")}catch(err){notify(err.message)}});
 $("expenseList").addEventListener("click",async e=>{const toggle=e.target.closest("[data-toggle]"),del=e.target.closest("[data-delete]");if(toggle){const id=toggle.dataset.toggle;const entries=data.entries.map(x=>x.id===id?{...x,paid:!x.paid,paymentId:undefined,transferSlipId:undefined}:x);await persist({...data,entries})}if(del){if(confirm("ลบรายการนี้?"))await persist({...data,entries:data.entries.map(x=>x.id===del.dataset.delete?{...x,deletedAt:Date.now(),updatedAt:Date.now()}:x)})}});
 $("recurringForm").durationMonths.addEventListener("change",e=>$("recurringForm").customDuration.classList.toggle("hidden",e.target.value!=="custom"));
-$("recurringForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),v=Object.fromEntries(f);v.durationMonths=v.durationMonths==="custom"?v.customDuration:v.durationMonths;try{let next=addRecurringTemplate(data,v);if(v.category)next=addCustomCategory(next,v.category);const generated=generateCurrentMonthEntries(next.templates,next.entries,new Date());next.entries=[...next.entries,...generated];await persist(next);e.currentTarget.reset();notify("สร้างรายการประจำแล้ว")}catch(err){notify(err.message)}});
+$("recurringForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),v=Object.fromEntries(f);if(v.durationMonths==="custom"&&(!/^\\d+$/.test(v.customDuration)||Number(v.customDuration)<1||Number(v.customDuration)>360)){notify("กรุณากำหนดระยะเวลา 1–360 เดือน");return}v.durationMonths=v.durationMonths==="custom"?v.customDuration:v.durationMonths;try{let next=addRecurringTemplate(data,v);if(v.category)next=addCustomCategory(next,v.category);const generated=generateCurrentMonthEntries(next.templates,next.entries,new Date());next.entries=[...next.entries,...generated];await persist(next);e.currentTarget.reset();notify("สร้างรายการประจำแล้ว")}catch(err){notify(err.message)}});
 $("installmentForm").addEventListener("submit",async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));try{let next=addInstallmentPlan(data,v);if(v.category)next=addCustomCategory(next,v.category);next.entries=[...next.entries,...generateCurrentMonthEntries(next.templates,next.entries,new Date())];await persist(next);e.currentTarget.reset();notify("สร้างแผนผ่อนแล้ว")}catch(err){notify(err.message)}});
 $("planList").addEventListener("click",async e=>{
  const stop=e.target.closest("[data-stop]"),skip=e.target.closest("[data-skip]");
