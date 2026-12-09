@@ -48,7 +48,7 @@ input[type="date"]{display:block!important;box-sizing:border-box!important;width
     <div class="field"><label>ธนาคาร/ผู้ออกบัตร (ถ้ามี)</label><select name="bank" id="expenseBank" class="customChoice" data-kind="bank"><option value="">เลือกธนาคาร/ผู้ออกบัตร…</option></select></div>
     <div class="field full"><label>ประเภทรายการ</label><select name="entryType" id="entryType"><option value="normal">รายจ่ายทั่วไป</option><option value="credit">รายจ่ายบัตรเครดิต</option><option value="recurring">รายการประจำ</option><option value="installment">รายการผ่อน</option></select></div>
     <div class="field full hidden" id="creditNote"><p class="note">เลือกรายการนี้เป็นรายจ่ายบัตรเครดิต แล้วเลือกผู้ออกบัตรเพื่อใช้ในหน้าชำระบัตร</p></div>
-    <div class="field full hidden" id="monthsField"><label id="monthsLabel">จำนวนเดือน</label><input name="months" id="monthsInput" type="number" min="1" max="360" step="1" placeholder="จำนวนเดือน"></div>
+    <div class="field full hidden" id="monthsField"><label id="monthsLabel">จำนวนเดือน</label><input name="months" id="monthsInput" type="number" min="1" max="360" step="1" placeholder="จำนวนเดือน"><label id="recurringUnlimitedWrap" class="checkrow hidden" style="margin-top:10px"><input id="recurringUnlimited" type="checkbox"><span>ไม่สิ้นสุด (ให้สร้างรายการต่อเนื่องจนกว่าจะกดหยุด)</span></label></div>
     <div class="field full"><div class="actions"><button id="saveExpenseBtn" type="submit">บันทึกรายจ่าย</button><button id="cancelEditBtn" type="button" class="secondary hidden">ยกเลิกแก้ไข</button></div></div>
    </form></div>
    <div class="panel"><div class="tablehead"><h2>รายการรายจ่าย</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label for="expenseMonthFilter">เลือกเดือน</label><input id="expenseMonthFilter" type="month" style="width:auto;min-width:145px"><select id="expenseFilter" style="width:auto"><option value="all">ทั้งหมด</option><option value="unpaid">ยังไม่ชำระ</option><option value="paid">ชำระแล้ว</option></select></div></div><div id="expenseList" class="list"></div></div>
@@ -239,14 +239,19 @@ function showTab(tab){document.querySelectorAll("#tabs button").forEach(b=>b.cla
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
 $("expenseFilter").addEventListener("change",render);
 function updateExpenseTypeFields(){
- const type=$("entryType").value;
+ const type=$("entryType").value,recurring=type==="recurring",installment=type==="installment";
  $("creditNote").classList.toggle("hidden",type!=="credit");
- $("monthsField").classList.toggle("hidden",type!=="recurring"&&type!=="installment");
- $("monthsInput").required=type==="recurring"||type==="installment";
- $("monthsInput").max=type==="installment"?"120":"360";
- $("monthsLabel").textContent=type==="installment"?"จำนวนงวดทั้งหมด":"จำนวนเดือน";
+ $("monthsField").classList.toggle("hidden",!recurring&&!installment);
+ $("recurringUnlimitedWrap").classList.toggle("hidden",!recurring);
+ $("monthsInput").max=installment?"120":"360";
+ $("monthsLabel").textContent=installment?"จำนวนงวดทั้งหมด":"จำนวนเดือน";
+ const unlimited=recurring&&$("recurringUnlimited").checked;
+ $("monthsInput").disabled=unlimited;
+ $("monthsInput").required=(recurring||installment)&&!unlimited;
+ if(unlimited)$("monthsInput").value="";
 }
 $("entryType").addEventListener("change",updateExpenseTypeFields);
+$("recurringUnlimited").addEventListener("change",updateExpenseTypeFields);
 $("expenseForm").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,f=new FormData(form),v=Object.fromEntries(f),type=v.entryType;
  try{let next;
@@ -256,7 +261,7 @@ $("expenseForm").addEventListener("submit",async e=>{
    const updated={...original,title:v.title.trim(),amount,dueDate:v.dueDate,category:v.category||"ทั่วไป",bank:v.bank||"",paymentMethod:type==="credit"?"credit-card":(original.paymentMethod==="credit-card"?"other":original.paymentMethod),updatedAt:Date.now()};
    next={...data,entries:data.entries.map(x=>x.id===editingExpenseId?updated:x)};if(v.category)next=addCustomCategory(next,v.category);await persist(next);notify("แก้ไขรายการแล้ว");resetExpenseEditor();
   }else{
-   if(type==="recurring"){if(!/^\d+$/.test(v.months)||Number(v.months)<1||Number(v.months)>360)throw Error("กรุณาระบุจำนวนเดือน 1–360");next=addRecurringTemplate(data,{...v,startDate:v.dueDate,durationMonths:v.months});next.entries=[...next.entries,...generateCurrentMonthEntries(next.templates,next.entries,new Date())];}
+   if(type==="recurring"){const unlimited=$("recurringUnlimited").checked;if(!unlimited&&(!/^\d+$/.test(v.months)||Number(v.months)<1||Number(v.months)>360))throw Error("กรุณาระบุจำนวนเดือน 1–360 หรือเลือกไม่สิ้นสุด");next=addRecurringTemplate(data,{...v,startDate:v.dueDate,durationMonths:unlimited?"":v.months});next.entries=[...next.entries,...generateCurrentMonthEntries(next.templates,next.entries,new Date())];}
    else if(type==="installment"){if(!/^\d+$/.test(v.months)||Number(v.months)<1||Number(v.months)>120)throw Error("กรุณาระบุจำนวนงวด 1–120");next=addInstallmentPlan(data,{...v,startDate:v.dueDate,totalMonths:v.months});next.entries=[...next.entries,...generateCurrentMonthEntries(next.templates,next.entries,new Date())];}
    else{next=addExpense(data,{...v,kind:type==="credit"?"credit":"normal"});}
    if(v.category)next=addCustomCategory(next,v.category);await persist(next);form.reset();form.elements.dueDate.value=today();updateExpenseTypeFields();notify(type==="recurring"?"สร้างรายการประจำแล้ว":type==="installment"?"สร้างรายการผ่อนแล้ว":"บันทึกรายจ่ายแล้ว");
