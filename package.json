@@ -4,12 +4,15 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "test": "node --test v2/tests/*.test.mjs && node scripts/check-v2.mjs && node scripts/e2e-v2.mjs"
+    "test": "node --test v2/tests/*.test.mjs && node scripts/check-v2.mjs && node scripts/e2e-v2.mjs && firebase emulators:exec --only firestore --project demo-my-expenses-rules \"node scripts/rules-v2.mjs\""
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
-    "playwright": "^1.57.0"
+    "playwright": "^1.57.0",
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^10.14.1",
+    "firebase-tools": "^13.29.2"
   }
 }
