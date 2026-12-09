@@ -1,66 +1,53 @@
-# My Expenses v2 — แผนปรับระบบใหม่
+# My Expenses v2 — แผนและเกณฑ์การพัฒนา
 
-เอกสารนี้เป็นเกณฑ์การทำงานสำหรับการปรับระบบใหม่ โดยเริ่มจาก branch `rebuild/my-expenses-v2` ซึ่งแยกจาก `main` เพื่อไม่กระทบเว็บที่กำลังใช้งาน
+เริ่มพัฒนาบน branch `rebuild/my-expenses-v2` แยกจาก `main` เพื่อไม่กระทบเว็บที่ใช้งานจริง
 
-## ขอบเขตการรีเซ็ตที่ผู้ใช้ยืนยัน
-- เก็บ Firebase Authentication users ไว้ทั้งหมด
-- ลบข้อมูลรายจ่ายเดิมของทุกบัญชีใน Firestore
-- ล้างข้อมูลเก่าที่ค้างใน localStorage/IndexedDB ของอุปกรณ์เดิมเมื่อผู้ใช้เปิดรุ่นใหม่และยืนยันตัวตนแล้ว
-- ห้ามลบ Firebase Authentication users
-- ห้าม deploy รุ่นที่ล้างข้อมูลก่อนระบบใหม่ผ่านการทดสอบ
+## ขอบเขตที่ผู้ใช้ยืนยันล่าสุด
+- **พักการลบข้อมูลเดิมทั้งหมด**: ห้ามรันสคริปต์ reset และห้ามลบ/แก้ไข Firestore เดิม
+- เก็บ Firebase Authentication users และข้อมูลรายจ่ายเดิมไว้
+- Firebase Storage ยังไม่เปิดใช้ เนื่องจากมีค่าใช้จ่าย
+- รูปสลิปใช้ชั่วคราวสำหรับ OCR/ตรวจสอบเท่านั้น เมื่อเสร็จหรือยกเลิกต้องปล่อย File/Object URL และเคลียร์ input; ห้ามบันทึกรูปลง localStorage, IndexedDB, Firestore, Storage หรือ Backup
+- Backup เก็บเฉพาะข้อมูลรายการและ metadata ที่จำเป็น ไม่รวมไฟล์รูปหรือ Base64 ใด ๆ
+- ไม่ deploy production หรือ merge เข้า main จนกว่าระบบจะผ่านการทดสอบและผู้ใช้อนุมัติ
 
-หมายเหตุ: การลบ Firestore ข้ามทุกบัญชีต้องใช้สิทธิ์ Firebase Admin/Console หรือสคริปต์ที่รันด้วย Admin SDK นอกเว็บแอป ไม่สามารถทำอย่างปลอดภัยผ่าน Firebase Web SDK ของผู้ใช้ทั่วไปได้ และ repository นี้ไม่มีสิทธิ์ Admin ดังกล่าว จึงยังไม่มีการลบข้อมูลจริงเกิดขึ้น
+## สถานะจริง
+- มี schema/migration, local-store แยกตาม UID, backup parser และ Firestore mapping เบื้องต้นใน `v2/data/`
+- มี automated tests สำหรับ schema, migration, backup และ mapping
+- ยังไม่มีการเชื่อม data layer เข้ากับแอป UI ใหม่ครบวงจร
+- ยังไม่ถือว่า Firestore multi-device sync, OCR lifecycle, offline/conflict handling หรือ mobile UX พร้อมใช้งาน
+- Firestore เดิมยังไม่ถูกลบ; Production ยังไม่เปลี่ยน
 
-## สถานะการดำเนินงาน ณ 9 ธ.ค. 2026
-- สร้างโครงสร้างข้อมูล v2, local store แยกตาม UID, backup/restore JSON และ Firestore adapter/mapping เบื้องต้นไว้ใน `v2/data/`
-- เพิ่ม automated tests สำหรับ schema, migration, backup และ mapping; GitHub Actions กำลังตรวจสอบ
-- ยังไม่ได้เชื่อม data layer เข้ากับหน้าจอหลัก และยังไม่ถือว่า sync หลายอุปกรณ์พร้อมใช้งาน
-- Firebase Storage พักไว้ก่อนตามที่ผู้ใช้แจ้ง; รูปสลิปยังไม่ซิงค์ข้ามอุปกรณ์ แต่จะต้องอยู่ใน local backup
-- Firestore เดิมยังไม่ถูกลบ และ Production ยังไม่เปลี่ยน
-
-## เป้าหมายโครงสร้างข้อมูล
-- แยกข้อมูลตาม Firebase UID: `users/{uid}/...`
-- ใช้ collections แยกตามชนิดข้อมูล ไม่เก็บข้อมูลทั้งหมดใน Firestore document เดียว
-- เพิ่ม `schemaVersion` และ migration แบบมีขั้นตอน
-- ใช้ transaction / updatedAt / revision เพื่อป้องกันการเขียนทับข้อมูลจากหลายอุปกรณ์
-- รูปสลิปเก็บในอุปกรณ์และรวมในไฟล์ Backup ในระยะที่ยังไม่เปิด Storage
-- หากภายหลังเปิด Storage ค่อยย้ายไฟล์แนบไปเก็บด้วย path ที่มี UID และ ID ของรายการ
-- Firestore เก็บ metadata และ Storage path เมื่อมี Storage เท่านั้น
-- สำรอง/กู้คืนเป็นไฟล์ที่รวมข้อมูลและรูปสลิปในเครื่อง
-
-## Collections ที่ต้องรองรับ
-- `users/{uid}/expenses/{expenseId}`
-- `users/{uid}/recurringTemplates/{templateId}`
-- `users/{uid}/installmentPlans/{planId}`
-- `users/{uid}/payments/{paymentId}`
-- `users/{uid}/categories/{categoryId}`
-- `users/{uid}/settings/{documentId}`
-
-## กติกาสำคัญของข้อมูล
-- รายการประจำสร้างเฉพาะงวดตั้งแต่วันที่เริ่มต้นปัจจุบันไปข้างหน้า ไม่สร้างย้อนหลัง
-- รายการผ่อนแยกจากรายการประจำ และเก็บลำดับงวด/จำนวนงวดทั้งหมด
-- การจ่ายบัตรเครดิตต้องเลือกค่าใช้จ่ายเอง รายการที่ไม่ได้เลือกต้องค้างจ่าย
-- การยกเลิกสถานะจ่ายต้องถอดความสัมพันธ์เฉพาะรายการนั้น ไม่ลบประวัติการชำระโดยไม่จำเป็น
-- OCR เป็นตัวช่วยอ่านข้อมูล ไม่ยืนยันธุรกรรมจากธนาคาร และต้องให้ผู้ใช้ตรวจ/เลือกก่อนบันทึก
-- หาก OCR พบหลายรายการที่ยอดตรงกัน ห้ามเลือกให้อัตโนมัติ
+## เป้าหมายระบบ
+- บันทึกเฉพาะรายจ่าย
+- แยกข้อมูลผู้ใช้ทุกคนด้วย Firebase UID และ Security Rules
+- แยก Firestore collections ตามชนิดข้อมูล ไม่เก็บทุกอย่างใน document เดียว
+- มี schemaVersion และ migration ที่ไม่ทำให้ประวัติเดิมสูญหาย
+- ซิงค์หลายอุปกรณ์พร้อมจัดการ offline และ conflict อย่างชัดเจน
+- Backup/Restore JSON แยกจาก Cloud Sync และไม่เก็บรูปสลิป
+- รายการประจำสร้างตั้งแต่วันเริ่มต้นไปข้างหน้าเท่านั้น มีวันสิ้นสุดหรือไม่สิ้นสุด
+- รายการผ่อนแยกจากรายการประจำ แสดงงวดปัจจุบัน/จำนวนงวดทั้งหมด
+- หมวดหมู่เป็น dropdown และเพิ่มเองได้
+- ตัวเลือกธนาคาร/ผู้ออกบัตรค้นหาได้และเหมาะกับหน้าจอมือถือ
+- ชำระบัตรเครดิตแบบยอดรวม: ผู้ใช้เลือกค่าใช้จ่ายเอง รายการที่ไม่เลือกยังค้างชำระ; รองรับ partial payment และการย้อนสถานะโดยรักษาประวัติ
+- OCR ช่วยอ่านยอด ไม่ยืนยันธุรกรรม; ถ้ามีหลายรายการยอดตรงกันต้องให้ผู้ใช้เลือกเอง
 
 ## ลำดับการทำงาน
-1. ออกแบบ schema, migration และ security rules
-2. สร้าง persistence layer แบบ local-first และ cloud sync ที่รองรับหลายอุปกรณ์
-3. ทำระบบ backup/restore แบบรวมข้อมูลและรูปสลิปที่อยู่ในเครื่อง (ไม่ใช้ Storage)
-4. ย้าย UI และฟีเจอร์ที่ใช้งานได้เข้าสู่ architecture ใหม่
-5. เชื่อม Firestore sync แบบแยก collection พร้อมจัดการการลบและ conflict หลายอุปกรณ์
-6. เพิ่ม automated checks และทดสอบสถานการณ์ offline, concurrent edits, account switching
-7. ทดสอบบน iPhone Safari และ Windows browser
-8. หากต้องการ sync รูปสลิปข้ามอุปกรณ์ ค่อยพิจารณา Firebase Storage ภายหลัง
-9. ทำขั้นตอน reset Firestore โดย Admin หลังระบบใหม่ผ่านการทดสอบและยืนยัน backup
-10. Deploy ไปยัง GitHub Pages หลังผ่านการทดสอบเท่านั้น
+1. ทำ schema, validation และ migration ให้ปลอดภัย
+2. ทำ temporary slip processing lifecycle และ OCR adapter โดยไม่ persist รูป
+3. ทำ local-first repository และ Firestore sync แยก collection ตาม UID
+4. ทำ UI สำหรับรายการปกติ/ประจำ/ผ่อน/ชำระบัตร/จับคู่สลิป
+5. ทำ backup/restore ที่กรองข้อมูลรูปทุกกรณี
+6. เพิ่ม security rules, account switching, offline และ conflict tests
+7. ทดสอบ iPhone Safari และ Windows browser
+8. ตรวจ performance, bundle size, accessibility, error handling และ lean code
+9. เปิด preview ให้ผู้ใช้ทดสอบ; production deploy หลังผู้ใช้อนุมัติเท่านั้น
 
-## เกณฑ์ก่อนเผยแพร่
-- ไม่มีข้อมูลข้ามบัญชีรั่วไหล
-- เปลี่ยนบัญชีแล้วไม่เห็นข้อมูลบัญชีก่อนหน้า
-- ข้อมูลไม่หายเมื่อ reload, offline/online, เปลี่ยนอุปกรณ์ หรืออัปเดตเวอร์ชัน
-- conflict จากหลายอุปกรณ์ไม่ทำให้รายการหายหรือถูกเขียนทับเงียบ ๆ
-- backup/restore กู้คืนข้อมูลและรูปสลิปได้
-- service worker ไม่เสิร์ฟไฟล์เก่าหลัง deploy
-- การล้างข้อมูลเดิมไม่ลบบัญชีสมาชิก
+## เกณฑ์ก่อนพร้อมใช้งาน
+- ไม่มีการเก็บรูปสลิปถาวรในทุกช่องทาง
+- ไม่มีข้อมูลข้ามบัญชีรั่วไหล และเปลี่ยนบัญชีแล้วไม่เห็นข้อมูลบัญชีก่อนหน้า
+- reload/offline/online/หลายอุปกรณ์ไม่ทำให้ข้อมูลหายหรือเขียนทับเงียบ ๆ
+- Backup/Restore ใช้ได้จริงและไม่บรรจุรูป
+- partial credit-card payment ทำเครื่องหมายเฉพาะรายการที่ผู้ใช้เลือก
+- OCR หลาย match ต้องให้ผู้ใช้เลือก
+- tests และ build ผ่าน; ทดสอบบน iPhone/Windows แล้ว
+- production/main ไม่เปลี่ยนโดยไม่ได้รับอนุญาต
