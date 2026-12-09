@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f2"><title>My Expenses</title>
+<style>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20211f;background:#f5f5f2;font-synthesis:none}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;background:#242522;color:white;font-weight:600}button.secondary{background:#e8e9e4;color:#242522}button.danger{background:#a83232}button:disabled{opacity:.5;cursor:not-allowed}.wrap{max-width:1040px;margin:auto;padding:20px 16px 80px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-size:25px;font-weight:800;letter-spacing:-.8px}.muted{color:#777970;font-size:13px}.status{font-size:12px;padding:7px 10px;border-radius:30px;background:#e7e9e2}.tabs{display:flex;gap:7px;overflow:auto;padding:14px 0}.tabs button{white-space:nowrap;background:#e8e9e4;color:#353630}.tabs button.active{background:#242522;color:white}.panel{background:#fff;border:1px solid #e8e9e3;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 4px 18px #16180d08}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}label{font-size:13px;font-weight:650;color:#4c4d47}input,select{width:100%;min-height:43px;border:1px solid #dedfd8;border-radius:10px;padding:9px 11px;background:#fff;color:#222}input[type=file]{padding:7px}h2{font-size:18px;margin:0 0 14px}h3{font-size:15px;margin:0 0 7px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#f6f7f3;border-radius:13px;padding:13px}.stat strong{display:block;font-size:20px;margin-top:5px}.list{display:flex;flex-direction:column;gap:9px}.item{border:1px solid #ecece7;border-radius:13px;padding:13px;display:flex;align-items:center;justify-content:space-between;gap:12px}.item .meta{min-width:0}.item .name{font-weight:700;overflow-wrap:anywhere}.amount{font-weight:750;white-space:nowrap}.pill{font-size:11px;background:#f0f1ed;padding:4px 7px;border-radius:20px;display:inline-block;margin-top:5px}.empty{padding:28px;text-align:center;color:#7c7d75}.hidden{display:none!important}.auth{max-width:430px;margin:8vh auto}.note{font-size:12px;color:#777970;line-height:1.55}.checkrow{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid #eee}.checkrow input{width:auto;min-height:0}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#242522;color:white;border-radius:12px;padding:11px 16px;max-width:90vw;z-index:10}.preview{max-width:180px;max-height:140px;object-fit:contain;border-radius:8px}.tablehead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}@media(max-width:600px){.wrap{padding:14px 12px 70px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.summary{grid-template-columns:1fr 1fr}.panel{padding:14px}.item{align-items:flex-start}.brand{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="authScreen" class="wrap auth">
+ <div class="panel">
+  <div class="brand">My Expenses</div><p class="muted">บันทึกรายจ่ายของคุณ</p>
+  <div class="field"><label>อีเมล</label><input id="authEmail" type="email" autocomplete="username"></div>
+  <div class="field" style="margin-top:10px"><label>รหัสผ่าน</label><input id="authPassword" type="password" autocomplete="current-password"></div>
+  <div class="actions"><button id="loginBtn">เข้าสู่ระบบ</button><button id="registerBtn" class="secondary">สมัครสมาชิก</button></div>
+  <button id="resetBtn" class="secondary" style="margin-top:8px">ลืมรหัสผ่าน</button>
+  <p class="note">ข้อมูลของแต่ละบัญชีแยกจากกันด้วย Firebase UID</p>
+  <p id="authError" class="muted"></p>
+ </div>
+</div>
+<div id="appScreen" class="wrap hidden">
+ <header class="top"><div><div class="brand">My Expenses</div><div class="muted" id="accountLabel"></div></div><div style="display:flex;align-items:center;gap:8px"><span class="status" id="syncStatus">กำลังเชื่อมต่อ</span><button id="logoutBtn" class="secondary">ออกจากระบบ</button></div></header>
+ <div class="summary" style="margin-top:16px">
+  <div class="stat"><span class="muted">รายจ่ายเดือนนี้</span><strong id="monthTotal">฿0.00</strong></div>
+  <div class="stat"><span class="muted">ยังไม่ชำระ</span><strong id="unpaidTotal">฿0.00</strong></div>
+  <div class="stat"><span class="muted">รายการค้าง</span><strong id="unpaidCount">0</strong></div>
+ </div>
+ <nav class="tabs" id="tabs">
+  <button data-tab="expenses" class="active">รายจ่าย</button><button data-tab="plans">รายการประจำ/ผ่อน</button><button data-tab="card">ชำระบัตรเครดิต</button><button data-tab="slip">สลิปโอนเงิน</button><button data-tab="history">ประวัติชำระ</button><button data-tab="backup">สำรองข้อมูล</button>
+ </nav>
+ <main>
+  <section id="tab-expenses">
+   <div class="panel"><h2>เพิ่มรายจ่าย</h2><form id="expenseForm" class="grid">
+    <div class="field full"><label>ชื่อรายการ</label><input name="title" required maxlength="120" placeholder="เช่น ค่าอินเทอร์เน็ต"></div>
+    <div class="field"><label>จำนวนเงิน (บาท)</label><input name="amount" type="number" min=".01" step=".01" required></div>
+    <div class="field"><label>วันที่</label><input name="dueDate" type="date" required></div>
+    <div class="field"><label>หมวดหมู่</label><input name="category" list="categoryOptions" placeholder="เลือกหรือพิมพ์เพิ่ม"><datalist id="categoryOptions"></datalist></div>
+    <div class="field"><label>ธนาคาร/ผู้ออกบัตร (ถ้ามี)</label><input name="bank" id="expenseBank" list="bankOptions" placeholder="ค้นหาหรือพิมพ์ชื่อธนาคาร"><datalist id="bankOptions"></datalist></div>
+    <div class="field full"><label>ประเภท</label><select name="kind"><option value="normal">รายจ่ายทั่วไป</option><option value="credit">รายจ่ายบัตรเครดิต</option></select></div>
+    <div class="field full hidden" id="creditNote"><p class="note">เลือกรายการนี้เป็นรายจ่ายบัตรเครดิต แล้วเลือกผู้ออกบัตรเพื่อใช้ในหน้าชำระบัตร</p></div>
+    <div class="field full"><button type="submit">บันทึกรายจ่าย</button></div>
+   </form></div>
+   <div class="panel"><div class="tablehead"><h2>รายการรายจ่าย</h2><select id="expenseFilter" style="width:auto"><option value="all">ทั้งหมด</option><option value="unpaid">ยังไม่ชำระ</option><option value="paid">ชำระแล้ว</option></select></div><div id="expenseList" class="list"></div></div>
+  </section>
+  <section id="tab-plans" class="hidden">
+   <div class="panel"><h2>สร้างรายการประจำ</h2><form id="recurringForm" class="grid">
+    <div class="field full"><label>ชื่อรายการ</label><input name="title" required></div><div class="field"><label>ยอดต่อเดือน</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>เริ่มวันที่</label><input name="startDate" type="date" required></div>
+    <div class="field"><label>หมวดหมู่</label><input name="category" list="categoryOptions"></div><div class="field"><label>ธนาคาร/บัตร</label><input name="bank" class="bankSelect" list="bankOptions" placeholder="ค้นหาหรือพิมพ์ชื่อธนาคาร"></div>
+    <div class="field full"><label>ระยะเวลา</label><select name="durationMonths"><option value="0">ไม่สิ้นสุด</option><option value="3">3 เดือน</option><option value="6">6 เดือน</option><option value="12">12 เดือน</option><option value="24">24 เดือน</option><option value="36">36 เดือน</option><option value="custom">กำหนดเอง</option></select><input name="customDuration" class="hidden" type="number" min="1" max="360" placeholder="จำนวนเดือน"></div>
+    <div class="field full"><button type="submit">สร้างรายการประจำ</button></div>
+   </form></div>
+   <div class="panel"><h2>สร้างแผนผ่อน</h2><form id="installmentForm" class="grid">
+    <div class="field full"><label>ชื่อรายการ</label><input name="title" required></div><div class="field"><label>ยอดต่องวด</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>เริ่มงวดแรก</label><input name="startDate" type="date" required></div>
+    <div class="field"><label>จำนวนงวดทั้งหมด</label><input name="totalMonths" type="number" min="1" max="120" required></div><div class="field"><label>หมวดหมู่</label><input name="category" list="categoryOptions"></div>
+    <div class="field"><label>ธนาคาร/บัตร</label><input name="bank" class="bankSelect" list="bankOptions" placeholder="ค้นหาหรือพิมพ์ชื่อธนาคาร"></div><div class="field full"><button type="submit">สร้างแผนผ่อน</button></div>
+   </form></div>
+   <div class="panel"><h2>รายการประจำและแผนผ่อน</h2><div id="planList" class="list"></div></div>
+  </section>
+  <section id="tab-card" class="hidden"><div class="panel"><h2>บันทึกชำระบัตรเครดิต</h2><form id="cardForm" class="grid">
+   <div class="field"><label>ธนาคาร/ผู้ออกบัตร</label><input name="issuer" class="bankSelect" list="bankOptions" required placeholder="ค้นหาธนาคาร/ผู้ออกบัตร"></div><div class="field"><label>รอบบิล (เดือน)</label><input name="statementMonth" type="month" required></div>
+   <div class="field"><label>วันที่ชำระ</label><input name="paidAt" type="date" required></div><div class="field"><label>ยอดชำระตามใบแจ้งหนี้</label><input name="paymentAmount" type="number" min=".01" step=".01" required></div>
+   <div class="field full"><label>เลขอ้างอิง (ถ้ามี)</label><input name="reference"></div>
+   <div class="field full"><h3>เลือกรายการที่ชำระจริง</h3><div id="cardCandidates" class="list empty">เลือกบัตรและรอบบิลก่อน</div></div>
+   <div class="field full"><div id="cardSelectedTotal" class="muted">ยอดรายการที่เลือก: ฿0.00</div><button type="submit">ยืนยันการชำระรายการที่เลือก</button></div>
+  </form></div></section>
+  <section id="tab-slip" class="hidden">
+   <div class="panel"><h2>ตรวจสอบสลิปโอนเงิน</h2><p class="note">รูปจะถูกใช้ชั่วคราวเพื่ออ่านยอดด้วย OCR เท่านั้น ไม่อัปโหลดและไม่เก็บไว้ในอุปกรณ์หรือ Backup หลังอ่านเสร็จ</p>
+    <div class="field"><label>เลือกรูปจากเครื่องหรือถ่ายภาพ</label><input id="slipFile" type="file" accept="image/*"></div>
+    <div class="actions"><button id="ocrBtn">อ่านยอดจากสลิป</button></div><p id="ocrStatus" class="muted"></p><div id="ocrResult" class="hidden">
+     <div class="field"><label>เลือกยอดเงินที่อ่านได้ (ตรวจสอบกับสลิปก่อน)</label><select id="ocrAmount"></select></div>
+     <div class="field" style="margin-top:10px"><label>ยอดเงิน (กรอกเองได้หาก OCR อ่านไม่พบ)</label><input id="manualTransferAmount" type="number" min=".01" step=".01" placeholder="ระบุยอดเงินจากสลิป"></div>
+     <div class="field" style="margin-top:10px"><label>วันที่โอน</label><input id="transferDate" type="date"></div>
+     <div class="field" style="margin-top:10px"><label>เลือกจับคู่กับรายการที่ค้างชำระ</label><div id="transferCandidates" class="list"></div></div>
+     <div class="actions"><button id="confirmTransfer">ยืนยันการจับคู่</button><button id="cancelTransfer" class="secondary">ยกเลิก</button></div>
+    </div>
+   </div>
+  </section>
+  <section id="tab-history" class="hidden"><div class="panel"><h2>ประวัติการชำระ</h2><div id="historyList" class="list"></div></div></section>
+  <section id="tab-backup" class="hidden"><div class="panel"><h2>Backup / Restore</h2><p class="note">สำรองเฉพาะข้อมูลรายจ่ายและประวัติ ไม่รวมรูปสลิป</p><div class="actions"><button id="exportBtn">ดาวน์โหลด Backup JSON</button><label class="secondary" style="padding:11px 15px;border-radius:12px;font-weight:600;cursor:pointer">นำเข้า Backup<input id="importFile" type="file" accept="application/json,.json" hidden></label></div><p class="note">การนำเข้าจะแทนที่ข้อมูลของบัญชีที่เข้าสู่ระบบอยู่เท่านั้น</p></div></section>
+ </main>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, doc, onSnapshot, writeBatch, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { createEmptyData, normalizeData, migrateLegacyData } from "./data/schema.js";
+import { loadLocalData, saveLocalData } from "./data/local-store.js";
+import { createBackup, parseBackup, downloadBackup, removeTemporarySlipData } from "./data/backup.js";
+import { toFirestoreCollections, fromFirestoreCollections } from "./data/firestore-mapping.js";
+import { addExpense, addRecurringTemplate, addInstallmentPlan, stopRecurringTemplate, skipInstallment, addCustomCategory } from "./data/expense-service.js";
+import { generateCurrentMonthEntries } from "./data/recurrence.js";
+import { getCardPaymentCandidates, createCardPayment, reverseCardPayment, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment, unpayExpense } from "./data/payments.js";
+import { processSlipImage } from "./data/slip-ocr.js";
+import { mergeCloudAndLocal, diffFirestoreCollections } from "./data/sync-merge.js";
+
+const firebaseConfig = {
+ apiKey:"AIzaSyACdFenKBgSwCX_JZhAiw8ZkhnaOzsU-I0",
+ authDomain:"my-expenses-tarr.firebaseapp.com", projectId:"my-expenses-tarr",
+ messagingSenderId:"259720503620",
+ appId:"1:259720503620:web:22accdece7964d03d4f711"
+};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const banks=["กสิกรไทย (KBank)","ไทยพาณิชย์ (SCB)","กรุงเทพ (BBL)","กรุงไทย (KTB)","กรุงศรีอยุธยา (BAY)","ทหารไทยธนชาต (ttb)","ยูโอบี (UOB)","ซีไอเอ็มบี ไทย (CIMB)","เกียรตินาคินภัทร (KKP)"];
+let user=null,data=createEmptyData(),stops=[],ready=new Set(),remoteCollections={},ocrAmounts=[],toastTimer,initialized=false,fullSyncPromise=null,fullSyncUid=null,fullSyncScheduled=false,fullSyncScheduledUid=null;
+const $=id=>document.getElementById(id), money=n=>"฿"+Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2}), today=()=>new Date().toLocaleDateString("en-CA");
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function notify(message){$("toast").textContent=message;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),2800)}
+function setStatus(s){$("syncStatus").textContent=s}
+function fillBankSelects(){$("bankOptions").innerHTML=banks.map(x=>'<option value="'+safe(x)+'">').join("")}
+fillBankSelects();
+function render(){
+ const month=today().slice(0,7), entries=(data.entries||[]).filter(x=>!x.deletedAt), unpaid=entries.filter(x=>!x.paid);
+ $("monthTotal").textContent=money(entries.filter(x=>(x.dueDate||"").startsWith(month)).reduce((s,x)=>s+Number(x.amount||0),0));
+ $("unpaidTotal").textContent=money(unpaid.reduce((s,x)=>s+Number(x.amount||0),0));$("unpaidCount").textContent=unpaid.length;
+ $("categoryOptions").innerHTML=[...new Set(["ทั่วไป",...(data.categories||[]),...entries.map(x=>x.category).filter(Boolean)])].map(x=>'<option value="'+safe(x)+'">').join("");
+ const filter=$("expenseFilter").value;
+ const visible=entries.filter(x=>!x.deletedAt&&(filter==="all"||(filter==="paid"?x.paid:!x.paid))).sort((a,b)=>(b.dueDate||"").localeCompare(a.dueDate||""));
+ $("expenseList").innerHTML=visible.length?visible.map(x=>'<div class="item"><div class="meta"><div class="name">'+safe(x.title)+'</div><div class="muted">'+safe(x.dueDate)+' · '+safe(x.category||"ทั่วไป")+(x.bank?' · '+safe(x.bank):"")+'</div>'+(x.installmentNumber?'<span class="pill">ผ่อนครั้งที่ '+x.installmentNumber+' จาก '+x.installmentTotal+'</span>':x.recurringKey?'<span class="pill">รายการประจำ</span>':"")+'</div><div style="text-align:right"><div class="amount">'+money(x.amount)+'</div><span class="pill">'+(x.paid?"ชำระแล้ว":"ค้างชำระ")+'</span><div class="actions" style="justify-content:flex-end">'+(x.paymentId||x.transferSlipId?'<button class="secondary" data-unpay="'+safe(x.id)+'">ยกเลิกชำระรายการนี้</button>':'<button class="secondary" data-toggle="'+safe(x.id)+'">'+(x.paid?"ยกเลิกชำระ":"ทำเครื่องหมายจ่าย")+'</button>')+'<button class="danger" data-delete="'+safe(x.id)+'">ลบ</button></div></div></div>').join(""):'<div class="empty">ยังไม่มีรายการ</div>';
+ const templates=data.templates||[];
+ $("planList").innerHTML=templates.filter(t=>!t.deletedAt).length?templates.filter(t=>!t.deletedAt).map(t=>'<div class="item"><div class="meta"><div class="name">'+safe(t.title)+'</div><div class="muted">'+money(t.amount)+' · เริ่ม '+safe(t.startDate)+'</div><span class="pill">'+(t.type==="installment"?"ผ่อน "+t.totalMonths+" งวด":t.durationMonths? t.durationMonths+" เดือน":"ไม่สิ้นสุด")+(t.active===false?" · หยุดแล้ว":"")+'</span></div><div class="actions">'+(t.type==="installment"?'<button class="secondary" data-skip="'+safe(t.id)+'">ข้ามงวดถัดไป</button>':'<button class="secondary" data-stop="'+safe(t.id)+'" '+(t.active===false?"disabled":"")+'>หยุดรายการ</button>')+'</div></div>').join(""):'<div class="empty">ยังไม่มีรายการประจำหรือแผนผ่อน</div>';
+ renderCardCandidates();renderHistory();
+}
+function renderCardCandidates(){
+ const form=$("cardForm"),issuer=form.issuer.value,month=form.statementMonth.value;
+ const candidates=getCardPaymentCandidates(data,issuer,month);
+ $("cardCandidates").innerHTML=candidates.length?candidates.map(x=>'<label class="checkrow"><input type="checkbox" name="cardExpense" value="'+safe(x.id)+'"><span style="flex:1">'+safe(x.title)+' <small class="muted">('+safe(x.dueDate)+')</small></span><b>'+money(x.amount)+'</b></label>').join(""):'<div class="empty">ไม่มีรายการค้างของบัตรและรอบบิลนี้</div>';
+ updateCardTotal();
+}
+function updateCardTotal(){const ids=[...document.querySelectorAll('[name="cardExpense"]:checked')].map(x=>x.value);const total=(data.entries||[]).filter(x=>ids.includes(x.id)).reduce((s,x)=>s+Number(x.amount),0);$("cardSelectedTotal").textContent="ยอดรายการที่เลือก: "+money(total)}
+function renderHistory(){
+ const all=[...(data.cardPayments||[]),...(data.transferPayments||[])].filter(p=>!p.deletedAt).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+ $("historyList").innerHTML=all.length?all.map(p=>'<div class="item"><div class="meta"><div class="name">'+(p.paymentType==="credit-card"?"ชำระบัตรเครดิต":"ชำระด้วยสลิป")+' · '+money(p.paymentAmount??p.amount)+'</div><div class="muted">'+safe(p.issuer||"")+' '+safe(p.paidAt||"")+' · '+(p.expenseIds||[]).length+' รายการ</div><span class="pill">'+(p.status==="reversed"?"ยกเลิกแล้ว":p.status==="partially-reversed"?"ยกเลิกบางรายการ":"สำเร็จ")+'</span></div>'+(p.status==="reversed"?"":'<button class="secondary" data-reverse="'+safe(p.id)+'" data-type="'+safe(p.paymentType)+'">ย้อนการชำระ</button>')+'</div>').join(""):'<div class="empty">ยังไม่มีประวัติ</div>';
+}
+async function syncAllData(uid=user?.uid){
+ if(!uid)return;
+ if(fullSyncPromise&&fullSyncUid===uid)return fullSyncPromise;
+ if(fullSyncPromise&&fullSyncUid!==uid){await fullSyncPromise;if(user?.uid!==uid)return}
+ const source=normalizeData(data),cloudSnapshot={...remoteCollections};
+ const task=(async()=>{
+  const cloud=fromFirestoreCollections(cloudSnapshot),changed=diffFirestoreCollections(cloud,source),ops=[];
+  for(const [name,records] of Object.entries(changed))for(const record of records)ops.push({ref:doc(db,"users",uid,name,record.id),value:{...record,updatedAt:Date.now()}});
+  try{for(let i=0;i<ops.length;i+=450){const batch=writeBatch(db);for(const op of ops.slice(i,i+450))batch.set(op.ref,op.value,{merge:false});await batch.commit()}if(user?.uid===uid)setStatus("ซิงค์แล้ว")}
+  catch(error){if(user?.uid===uid){setStatus("รอซิงค์");notify("ข้อมูลอยู่ในเครื่อง รอซิงค์เมื่อเชื่อมต่อได้: "+error.message)}console.error(error)}
+ })();
+ fullSyncPromise=task;fullSyncUid=uid;
+ try{await task}finally{if(fullSyncPromise===task){fullSyncPromise=null;fullSyncUid=null}}
+}
+function scheduleFullSync(uid){
+ if(fullSyncScheduled&&fullSyncScheduledUid===uid)return;
+ fullSyncScheduled=true;fullSyncScheduledUid=uid;
+ setTimeout(()=>{if(fullSyncScheduledUid===uid){fullSyncScheduled=false;fullSyncScheduledUid=null}if(user?.uid===uid)syncAllData(uid)},80);
+}
+async function persist(next){
+ const uid=user?.uid;if(!uid)return;
+ const previous=data;
+ data=removeTemporarySlipData(normalizeData(next));saveLocalData(user.uid,data);render();setStatus("กำลังซิงค์…");
+ const changed=diffFirestoreCollections(previous,data),ops=[];
+ for(const [name,records] of Object.entries(changed))for(const record of records)ops.push({ref:doc(db,"users",uid,name,record.id),value:{...record,updatedAt:Date.now()}});
+ try{
+  if(fullSyncPromise&&fullSyncUid===uid)await fullSyncPromise;
+  for(let i=0;i<ops.length;i+=450){const batch=writeBatch(db);for(const op of ops.slice(i,i+450))batch.set(op.ref,op.value,{merge:false});await batch.commit()}
+  if(user?.uid===uid)setStatus("ซิงค์แล้ว");
+ }catch(error){if(user?.uid===uid){setStatus("รอซิงค์");notify("บันทึกในเครื่องแล้ว แต่ซิงค์ไม่สำเร็จ: "+error.message)}console.error(error)}
+}
+function stopWatch(){stops.forEach(stop=>stop());stops=[];ready.clear();remoteCollections={};initialized=false}
+function startWatch(uid){
+ stopWatch();setStatus("กำลังโหลดข้อมูล…");
+ const names=["expenses","recurringTemplates","installmentPlans","payments","categories","settings"];
+ for(const name of names){
+  stops.push(onSnapshot(collection(db,"users",uid,name),async snap=>{
+   if(user?.uid!==uid)return;
+   remoteCollections[name]=snap.docs.map(d=>({...d.data(),id:d.id}));ready.add(name);
+   if(ready.size===names.length&&!initialized){
+    initialized=true;
+    const cloud=fromFirestoreCollections(remoteCollections);
+    const local=loadLocalData(uid);
+    const hasCloud=Object.values(remoteCollections).some(a=>a.length);
+    const [oldPreview,oldApp]=await Promise.all([
+     getDoc(doc(db,"users",uid,"previewData","main")),
+     getDoc(doc(db,"users",uid,"appData","main"))
+    ]);
+    const oldDocs=[oldPreview,oldApp].filter(s=>s.exists()).map(s=>s.data());
+    if(user?.uid!==uid)return;
+    const legacyData=createEmptyData();
+    for(const legacy of oldDocs){
+     const migrated=migrateLegacyData(legacy);
+     for(const key of ["entries","templates","cardPayments","transferPayments","categories"]){
+      const map=new Map(legacyData[key].map(item=>[typeof item==="string"?item:item.id,item]));
+      for(const item of migrated[key])map.set(typeof item==="string"?item:item.id,item);
+      legacyData[key]=[...map.values()];
+     }
+     legacyData.settings={...legacyData.settings,...migrated.settings};
+    }
+    const withLegacy=oldDocs.length?mergeCloudAndLocal(legacyData,cloud):{data:cloud,needsUpload:false};
+    const merged=mergeCloudAndLocal(local,withLegacy.data);
+    data=merged.data;saveLocalData(uid,data);render();
+    if(withLegacy.needsUpload||merged.needsUpload||(!hasCloud&&oldDocs.length))scheduleFullSync(uid);
+    if(oldDocs.length)notify("รวมข้อมูลเดิมจาก Cloud และข้อมูลในเครื่องแล้ว โดยเก็บเอกสารเดิมไว้");
+    else if(!hasCloud&&(local.entries.length||local.templates.length||local.categories.length||local.cardPayments.length||local.transferPayments.length))scheduleFullSync(uid);
+    if(user?.uid!==uid)return;
+    const generated=generateCurrentMonthEntries(data.templates,data.entries,new Date());
+    if(generated.length)await persist({...data,entries:[...data.entries,...generated]});
+    if(user?.uid!==uid)return;
+    render();setStatus("ซิงค์แล้ว");
+   }else{
+    const cloud=fromFirestoreCollections(remoteCollections);
+    const merged=mergeCloudAndLocal(data,cloud);
+    if(JSON.stringify(merged.data)!==JSON.stringify(data)){data=merged.data;saveLocalData(uid,data);render()}
+    if(merged.needsUpload)scheduleFullSync(uid);
+   }
+  },err=>{if(user?.uid!==uid)return;console.error(err);setStatus("เชื่อมต่อไม่ได้");notify("ซิงค์ข้อมูลไม่ได้: "+err.message)}));
+ }
+}
+function showTab(tab){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!=="tab-"+tab));}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
+$("expenseFilter").addEventListener("change",render);
+$("expenseBank").addEventListener("change",()=>{$("creditNote").classList.toggle("hidden",$("expenseForm").kind.value!=="credit")});
+$("expenseForm").kind.addEventListener("change",()=>{$("creditNote").classList.toggle("hidden",$("expenseForm").kind.value!=="credit")});
+$("expenseForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{let next=addExpense(data,Object.fromEntries(f));if(f.get("kind")==="credit"&&!f.get("bank"))throw Error("กรุณาเลือกผู้ออกบัตร");if(f.get("category"))next=addCustomCategory(next,f.get("category"));await persist(next);e.currentTarget.reset();$("expenseForm").elements.dueDate.value=today();notify("บันทึกรายจ่ายแล้ว")}catch(err){notify(err.message)}});
+$("expenseList").addEventListener("click",async e=>{const toggle=e.target.closest("[data-toggle]"),unpay=e.target.closest("[data-unpay]"),del=e.target.closest("[data-delete]");if(toggle){const id=toggle.dataset.toggle;const entries=data.entries.map(x=>x.id===id?{...x,paid:!x.paid,paymentId:undefined,transferSlipId:undefined,updatedAt:Date.now()}:x);await persist({...data,entries})}if(unpay){try{await persist(unpayExpense(data,unpay.dataset.unpay));notify("ยกเลิกชำระเฉพาะรายการนี้แล้ว")}catch(err){notify(err.message)}}if(del){if(confirm("ลบรายการนี้?"))await persist({...data,entries:data.entries.map(x=>x.id===del.dataset.delete?{...x,deletedAt:Date.now(),updatedAt:Date.now()}:x)})}});
+$("recurringForm").durationMonths.addEventListener("change",e=>$("recurringForm").customDuration.classList.toggle("hidden",e.target.value!=="custom"));
+$("recurringForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),v=Object.fromEntries(f);if(v.durationMonths==="custom"&&(!/^\\d+$/.test(v.customDuration)||Number(v.customDuration)<1||Number(v.customDuration)>360)){notify("กรุณากำหนดระยะเวลา 1–360 เดือน");return}v.durationMonths=v.durationMonths==="custom"?v.customDuration:v.durationMonths;try{let next=addRecurringTemplate(data,v);if(v.category)next=addCustomCategory(next,v.category);const generated=generateCurrentMonthEntries(next.templates,next.entries,new Date());next.entries=[...next.entries,...generated];await persist(next);e.currentTarget.reset();notify("สร้างรายการประจำแล้ว")}catch(err){notify(err.message)}});
+$("installmentForm").addEventListener("submit",async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));try{let next=addInstallmentPlan(data,v);if(v.category)next=addCustomCategory(next,v.category);next.entries=[...next.entries,...generateCurrentMonthEntries(next.templates,next.entries,new Date())];await persist(next);e.currentTarget.reset();notify("สร้างแผนผ่อนแล้ว")}catch(err){notify(err.message)}});
+$("planList").addEventListener("click",async e=>{
+ const stop=e.target.closest("[data-stop]"),skip=e.target.closest("[data-skip]");
+ if(stop)await persist(stopRecurringTemplate(data,stop.dataset.stop));
+ if(skip){const plan=data.templates.find(t=>t.id===skip.dataset.skip);if(!plan)return;const start=new Date(plan.startDate+"T12:00:00"),now=new Date(),number=(now.getFullYear()-start.getFullYear())*12+now.getMonth()-start.getMonth()+1;if(number<1||number>plan.totalMonths)return notify("ไม่มีงวดถัดไปให้ข้าม");if(confirm("ข้ามงวดที่ "+number+" จาก "+plan.totalMonths+" ใช่หรือไม่?"))await persist(skipInstallment(data,plan.id,number))}
+});
+$("cardForm").issuer.addEventListener("input",renderCardCandidates);$("cardForm").issuer.addEventListener("change",renderCardCandidates);$("cardForm").statementMonth.addEventListener("input",renderCardCandidates);$("cardForm").statementMonth.addEventListener("change",renderCardCandidates);$("cardCandidates").addEventListener("change",updateCardTotal);
+window.addEventListener("online",()=>{if(user?.uid)syncAllData(user.uid)});
+$("cardForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),ids=[...document.querySelectorAll('[name="cardExpense"]:checked')].map(x=>x.value);try{let next=createCardPayment(data,{issuer:f.get("issuer"),statementMonth:f.get("statementMonth"),paidAt:f.get("paidAt"),paymentAmount:f.get("paymentAmount"),expenseIds:ids,reference:f.get("reference"),confirmAmountDifference:false});await persist(next);e.currentTarget.reset();$("cardCandidates").innerHTML="";notify("บันทึกการชำระแล้ว")}catch(err){if(err.message.includes("ยืนยันส่วนต่าง")&&confirm(err.message+" ต้องการยืนยันยอดต่างหรือไม่?")){try{const v=Object.fromEntries(f);await persist(createCardPayment(data,{...v,expenseIds:ids,confirmAmountDifference:true}));e.currentTarget.reset();notify("บันทึกการชำระแล้ว")}catch(x){notify(x.message)}}else notify(err.message)}});
+$("ocrBtn").addEventListener("click",async()=>{
+ const input=$("slipFile"),file=input.files?.[0];if(!file){notify("กรุณาเลือกรูปสลิป");return}
+ $("ocrBtn").disabled=true;$("ocrStatus").textContent="กำลังอ่านสลิป…";$("ocrResult").classList.add("hidden");
+ try{
+  const result=await processSlipImage(file,{inputElement:input,onProgress:m=>{$("ocrStatus").textContent=m.status==="recognizing text"?"กำลังอ่านข้อความ "+Math.round((m.progress||0)*100)+"%":"กำลังเตรียม OCR…"}});
+  ocrAmounts=result.amountCandidates;$("manualTransferAmount").value=result.amountCandidates.length===1?String(result.amountCandidates[0]):"";if(result.amountCandidates.length>1)$("ocrAmount").value="";$("ocrStatus").textContent=result.amountCandidates.length?"อ่านเสร็จแล้ว โปรดตรวจสอบยอดก่อนยืนยัน":"อ่านไม่พบยอดที่ระบุชัดเจน กรุณากรอกยอดเองในขั้นตอนจับคู่";
+  const select=$("ocrAmount");select.innerHTML=(ocrAmounts.length>1?'<option value="">เลือกยอดเงิน</option>':"")+ocrAmounts.map(x=>'<option value="'+x+'">'+money(x)+'</option>').join("");if(!ocrAmounts.length)select.innerHTML='<option value="">ไม่พบยอดเงิน</option>';
+  $("ocrResult").classList.remove("hidden");$("transferDate").value=today();renderTransferCandidates();
+ }catch(err){$("ocrStatus").textContent="OCR ไม่สำเร็จ: "+(err?.message||String(err));$("ocrAmount").innerHTML='<option value="">กรอกยอดเงินเอง</option>';$("manualTransferAmount").value="";$("transferDate").value=today();$("ocrResult").classList.remove("hidden");renderTransferCandidates();notify("OCR ไม่สำเร็จ สามารถกรอกยอดเงินเองได้")}
+ finally{$("ocrBtn").disabled=false;input.value=""}
+});
+function renderTransferCandidates(){
+ const amount=Number($("manualTransferAmount").value || $("ocrAmount").value),items=getTransferSlipCandidates(data,amount);
+ $("transferCandidates").innerHTML=items.length?items.map(x=>'<label class="checkrow"><input type="radio" name="transferExpense" value="'+safe(x.id)+'"><span style="flex:1">'+safe(x.title)+' · '+safe(x.dueDate)+'</span><b>'+money(x.amount)+'</b></label>').join(""):'<div class="empty">ไม่พบรายการค้างที่มียอดตรงกัน กรุณาตรวจสอบยอดหรือบันทึกรายจ่ายก่อน</div>';
+}
+$("ocrAmount").addEventListener("change",()=>{if($("ocrAmount").value)$("manualTransferAmount").value=$("ocrAmount").value;renderTransferCandidates()});
+$("manualTransferAmount").addEventListener("input",renderTransferCandidates);
+$("confirmTransfer").addEventListener("click",async()=>{const amount=Number($("manualTransferAmount").value || $("ocrAmount").value),expenseId=document.querySelector('[name="transferExpense"]:checked')?.value;try{if(!expenseId)throw Error("กรุณาเลือกรายการด้วยตนเอง");await persist(createTransferSlipPayment(data,{amount,expenseId,paidAt:$("transferDate").value}));$("ocrResult").classList.add("hidden");$("ocrStatus").textContent="ยืนยันรายการแล้ว รูปสลิปถูกเคลียร์แล้ว";$("manualTransferAmount").value="";ocrAmounts=[];notify("จับคู่รายการสำเร็จ")}catch(err){notify(err.message)}});
+$("cancelTransfer").addEventListener("click",()=>{$("ocrResult").classList.add("hidden");$("slipFile").value="";$("manualTransferAmount").value="";ocrAmounts=[];$("ocrStatus").textContent="ยกเลิกแล้ว ไม่เก็บรูปสลิป"});
+$("historyList").addEventListener("click",async e=>{const b=e.target.closest("[data-reverse]");if(!b||!confirm("ยืนยันย้อนรายการชำระนี้?"))return;try{const next=b.dataset.type==="credit-card"?reverseCardPayment(data,b.dataset.reverse):reverseTransferSlipPayment(data,b.dataset.reverse);await persist(next);notify("ย้อนรายการแล้ว")}catch(err){notify(err.message)}});
+$("exportBtn").addEventListener("click",()=>downloadBackup(data));
+$("importFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{const imported=parseBackup(await file.text());if(confirm("แทนที่ข้อมูลปัจจุบันด้วย Backup นี้?")){const now=Date.now(),markMissing=(oldList,newList)=>{const ids=new Set(newList.map(x=>x.id));return [...newList,...oldList.filter(x=>!ids.has(x.id)).map(x=>({...x,deletedAt:now,updatedAt:now}))]};const replacement={...imported,entries:markMissing(data.entries,imported.entries),templates:markMissing(data.templates,imported.templates),cardPayments:markMissing(data.cardPayments,imported.cardPayments),transferPayments:markMissing(data.transferPayments,imported.transferPayments)};await persist(replacement);notify("นำเข้า Backup แล้ว")}}catch(err){notify(err.message)}finally{e.target.value=""}});
+$("loginBtn").addEventListener("click",async()=>{try{await signInWithEmailAndPassword(auth,$("authEmail").value,$("authPassword").value);$("authError").textContent=""}catch(e){$("authError").textContent=e.message}});
+$("registerBtn").addEventListener("click",async()=>{try{await createUserWithEmailAndPassword(auth,$("authEmail").value,$("authPassword").value);$("authError").textContent=""}catch(e){$("authError").textContent=e.message}});
+$("resetBtn").addEventListener("click",async()=>{try{await sendPasswordResetEmail(auth,$("authEmail").value);$("authError").textContent="ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว"}catch(e){$("authError").textContent=e.message}});
+$("logoutBtn").addEventListener("click",()=>signOut(auth));
+onAuthStateChanged(auth,u=>{
+ user=u;stopWatch();
+ if(!u){data=createEmptyData();$("appScreen").classList.add("hidden");$("authScreen").classList.remove("hidden");return}
+ $("authScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");$("accountLabel").textContent=u.email||"บัญชีผู้ใช้";data=loadLocalData(u.uid);render();startWatch(u.uid);
+});
+$("expenseForm").elements.dueDate.value=today();
+$("recurringForm").elements.startDate.value=today();$("installmentForm").elements.startDate.value=today();
+$("cardForm").elements.paidAt.value=today();$("cardForm").elements.statementMonth.value=today().slice(0,7);
+</script>
+</body></html>
