@@ -1,16 +1,20 @@
 /**
- * Owns a slip file only for the duration of OCR/verification.
- * Never serializes, caches, or uploads the file.
+ * Keeps a selected slip in memory only while it is being inspected.
+ * Call dispose after OCR/confirmation or cancellation; no persistence is performed.
  */
 export function createTemporarySlipSession(file, {
   createUrl = value => URL.createObjectURL(value),
   revokeUrl = url => URL.revokeObjectURL(url),
+  inputElement = null,
+  previewElement = null,
   onRelease = () => {}
 } = {}) {
   if (!file) throw new Error("กรุณาเลือกรูปสลิปก่อน");
   let currentFile = file;
   let previewUrl = createUrl(file);
   let disposed = false;
+
+  if (previewElement && previewUrl) previewElement.src = previewUrl;
 
   return {
     get file() {
@@ -24,9 +28,15 @@ export function createTemporarySlipSession(file, {
       if (disposed) return;
       disposed = true;
       currentFile = null;
-      if (previewUrl) revokeUrl(previewUrl);
+      const urlToRevoke = previewUrl;
       previewUrl = null;
-      onRelease();
+      try {
+        if (previewElement) previewElement.removeAttribute("src");
+        if (inputElement) inputElement.value = "";
+        if (urlToRevoke) revokeUrl(urlToRevoke);
+      } finally {
+        onRelease();
+      }
     }
   };
 }
