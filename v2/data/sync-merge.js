@@ -1,14 +1,5 @@
 import { toFirestoreCollections } from "./firestore-mapping.js";
 
-const COLLECTION_KEYS = Object.freeze({
-  expenses: "entries",
-  recurringTemplates: "templates",
-  installmentPlans: "templates",
-  payments: null,
-  categories: "categories",
-  settings: "settings"
-});
-
 function revision(record) {
   return Number(record?.updatedAt || record?.createdAt || record?.paidAtTimestamp || 0);
 }
