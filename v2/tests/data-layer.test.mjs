@@ -366,3 +366,9 @@ test("custom categories are trimmed and deduplicated", () => {
   const result = addCustomCategory({ categories: ["Food"] }, " Food ");
   assert.deepEqual(result.categories, ["Food"]);
 });
+
+
+test("inactive recurring templates stop producing new monthly entries", () => {
+  const template = { id: "r-stop", type: "recurring", title: "Rent", amount: 9000, startDate: "2026-12-01", durationMonths: 0, active: false };
+  assert.deepEqual(generateCurrentMonthEntries([template], [], new Date(2026, 11, 9, 12)), []);
+});
