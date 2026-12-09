@@ -84,8 +84,8 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, onSnapshot, writeBatch, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { createEmptyData, normalizeData } from "./data/schema.js";
+import { getFirestore, collection, doc, onSnapshot, writeBatch, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { createEmptyData, normalizeData, migrateLegacyData } from "./data/schema.js";
 import { loadLocalData, saveLocalData } from "./data/local-store.js";
 import { createBackup, parseBackup, downloadBackup, removeTemporarySlipData } from "./data/backup.js";
 import { toFirestoreCollections, fromFirestoreCollections } from "./data/firestore-mapping.js";
@@ -159,7 +159,30 @@ function startWatch(uid){
     const local=loadLocalData(uid);
     const hasCloud=Object.values(remoteCollections).some(a=>a.length);
     if(hasCloud){data=cloud;saveLocalData(uid,data)}
-    else {data=local;if(local.entries.length||local.templates.length||local.categories.length||local.cardPayments.length||local.transferPayments.length)persist(data);else{data=createEmptyData();saveLocalData(uid,data)}}
+    else {
+     const [oldPreview,oldApp]=await Promise.all([
+      getDoc(doc(db,"users",uid,"previewData","main")),
+      getDoc(doc(db,"users",uid,"appData","main"))
+     ]);
+     const oldDocs=[oldPreview,oldApp].filter(s=>s.exists()).map(s=>s.data());
+     if(oldDocs.length){
+      const merged={entries:[],templates:[],cardPayments:[],transferPayments:[],categories:[],settings:{}};
+      for(const legacy of oldDocs){
+       const migrated=migrateLegacyData(legacy);
+       for(const key of ["entries","templates","cardPayments","transferPayments","categories"]){
+        const map=new Map(merged[key].map(item=>[typeof item==="string"?item:item.id,item]));
+        for(const item of migrated[key])map.set(typeof item==="string"?item:item.id,item);
+        merged[key]=[...map.values()];
+       }
+       merged.settings={...merged.settings,...migrated.settings};
+      }
+      data=normalizeData(merged);saveLocalData(uid,data);await persist(data);
+      notify("นำเข้าข้อมูลเดิมจาก Cloud แล้ว โดยเก็บเอกสารเดิมไว้");
+     }else if(local.entries.length||local.templates.length||local.categories.length||local.cardPayments.length||local.transferPayments.length){data=local;await persist(data)}
+     else{data=createEmptyData();saveLocalData(uid,data)}
+    }
+    const generated=generateCurrentMonthEntries(data.templates,data.entries,new Date());
+    if(generated.length)await persist({...data,entries:[...data.entries,...generated]});
     render();setStatus("ซิงค์แล้ว");
    }
   },err=>{console.error(err);setStatus("เชื่อมต่อไม่ได้");notify("ซิงค์ข้อมูลไม่ได้: "+err.message)}));
