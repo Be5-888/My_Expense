@@ -94,7 +94,6 @@ import { generateCurrentMonthEntries } from "../data/recurrence.js";
 import { createCardPayment, reverseCardPayment, getCardPaymentCandidates, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment } from "../data/payments.js";
 import { addExpense, addRecurringTemplate, addInstallmentPlan, stopRecurringTemplate, skipInstallment, addCustomCategory } from "../data/expense-service.js";
 import { mergeCloudAndLocal, diffFirestoreCollections } from "../data/sync-merge.js";
-import { loadLocalData } from "../data/local-store.js";
 
 test("temporary slip session releases file reference and preview URL once", () => {
   const file = { name: "slip.jpg" };
