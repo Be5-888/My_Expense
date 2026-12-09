@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createEmptyData, migrateLegacyData, normalizeData } from "../data/schema.js";
+import { createBackup, parseBackup, serializeBackup } from "../data/backup.js";
+import { fromFirestoreCollections, toFirestoreCollections } from "../data/firestore-mapping.js";
+
+test("empty data has a stable schema version and all required collections", () => {
+  const data = createEmptyData();
+  assert.equal(data.schemaVersion, 1);
+  assert.deepEqual(data.entries, []);
+  assert.deepEqual(data.templates, []);
+  assert.deepEqual(data.cardPayments, []);
+});
+
+test("legacy recurring and installment templates remain distinguishable", () => {
+  const migrated = migrateLegacyData({
+    entries: [{ id: "e1", title: "Rent", amount: 9000 }],
+    templates: [
+      { id: "r1", title: "Phone", startDate: "2026-12-01" },
+      { id: "i1", title: "Laptop", type: "installment", totalMonths: 10 }
+    ]
+  });
+  assert.equal(migrated.templates.find(x => x.id === "r1").type, "recurring");
+  assert.equal(migrated.templates.find(x => x.id === "i1").type, "installment");
+  assert.equal(migrated.entries.length, 1);
+});
+
+test("backup round trip preserves records and local slip images", () => {
+  const source = normalizeData({
+    entries: [{ id: "e1", amount: 120 }],
+    cardPayments: [{ id: "p1", slipImageDataUrl: "data:image/jpeg;base64,abc" }]
+  });
+  const restored = parseBackup(serializeBackup(source));
+  assert.equal(restored.entries[0].amount, 120);
+  assert.equal(restored.cardPayments[0].slipImageDataUrl, "data:image/jpeg;base64,abc");
+});
+
+test("old raw JSON backup remains importable", () => {
+  const restored = parseBackup(JSON.stringify({ entries: [], templates: [] }));
+  assert.deepEqual(restored.entries, []);
+});
+
+test("Firestore mapping separates installment plans and excludes images from cloud", () => {
+  const mapped = toFirestoreCollections({
+    entries: [{ id: "e1", amount: 100 }],
+    templates: [
+      { id: "r1", title: "Internet" },
+      { id: "i1", type: "installment", totalMonths: 3 }
+    ],
+    cardPayments: [{ id: "p1", slipImageDataUrl: "data:image/jpeg;base64,abc" }],
+    transferPayments: [{ id: "p2", slipImageDataUrl: "data:image/jpeg;base64,def" }],
+    categories: ["บ้าน"]
+  });
+  assert.equal(mapped.expenses.length, 1);
+  assert.equal(mapped.recurringTemplates.length, 1);
+  assert.equal(mapped.installmentPlans.length, 1);
+  assert.equal(mapped.payments.length, 2);
+  assert.equal("slipImageDataUrl" in mapped.payments[0], false);
+});
+
+test("Firestore mapping restores this device's local slip images", () => {
+  const local = { cardPayments: [{ id: "p1", slipImageDataUrl: "data:image/jpeg;base64,abc" }] };
+  const restored = fromFirestoreCollections({
+    expenses: [],
+    recurringTemplates: [],
+    installmentPlans: [],
+    payments: [{ id: "p1", paymentType: "credit-card" }],
+    categories: [],
+    settings: []
+  }, local);
+  assert.equal(restored.cardPayments[0].slipImageDataUrl, "data:image/jpeg;base64,abc");
+});
