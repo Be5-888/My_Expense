@@ -64,9 +64,9 @@
    <div class="field full"><h3>เลือกรายการที่ชำระจริง</h3><div id="cardCandidates" class="list empty">เลือกบัตรและรอบบิลก่อน</div></div>
    <div class="field full"><div id="cardSelectedTotal" class="muted">ยอดรายการที่เลือก: ฿0.00</div><button type="submit">ยืนยันการชำระรายการที่เลือก</button></div>
   </form></div></section>
-  <section id="tab-slip">
+  <section id="tab-slip" class="hidden">
    <div class="panel"><h2>ตรวจสอบสลิปโอนเงิน</h2><p class="note">รูปจะถูกใช้ชั่วคราวเพื่ออ่านยอดด้วย OCR เท่านั้น ไม่อัปโหลดและไม่เก็บไว้ในอุปกรณ์หรือ Backup หลังอ่านเสร็จ</p>
-    <div class="field"><label>เลือกรูปจากเครื่องหรือถ่ายภาพ</label><input id="slipFile" type="file" accept="image/*" capture="environment"></div>
+    <div class="field"><label>เลือกรูปจากเครื่องหรือถ่ายภาพ</label><input id="slipFile" type="file" accept="image/*"></div>
     <div class="actions"><button id="ocrBtn">อ่านยอดจากสลิป</button></div><p id="ocrStatus" class="muted"></p><div id="ocrResult" class="hidden">
      <div class="field"><label>เลือกยอดเงินที่อ่านได้ (ตรวจสอบกับสลิปก่อน)</label><select id="ocrAmount"></select></div>
      <div class="field" style="margin-top:10px"><label>ยอดเงิน (กรอกเองได้หาก OCR อ่านไม่พบ)</label><input id="manualTransferAmount" type="number" min=".01" step=".01" placeholder="ระบุยอดเงินจากสลิป"></div>
