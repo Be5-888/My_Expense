@@ -93,6 +93,7 @@ import { userCollection, putUserRecord, removeUserRecord, watchAllUserCollection
 import { generateCurrentMonthEntries } from "../data/recurrence.js";
 import { createCardPayment, reverseCardPayment, getCardPaymentCandidates, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment } from "../data/payments.js";
 import { addExpense, addRecurringTemplate, addInstallmentPlan, stopRecurringTemplate, skipInstallment, addCustomCategory } from "../data/expense-service.js";
+import { mergeCloudAndLocal, diffFirestoreCollections } from "../data/sync-merge.js";
 
 test("temporary slip session releases file reference and preview URL once", () => {
   const file = { name: "slip.jpg" };
@@ -415,4 +416,32 @@ test("expense creation rejects impossible calendar dates", () => {
   assert.throws(() => addExpense({ entries: [] }, {
     title: "Invalid", amount: 10, dueDate: "2026-02-30"
   }), /วันที่ไม่ถูกต้อง/);
+});
+
+
+test("cloud merge keeps the newer local edit and adds remote-only records", () => {
+  const result = mergeCloudAndLocal(
+    { entries: [{ id: "same", amount: 120, updatedAt: 20 }, { id: "local", amount: 50, updatedAt: 10 }] },
+    { entries: [{ id: "same", amount: 100, updatedAt: 10 }, { id: "remote", amount: 70, updatedAt: 15 }] }
+  );
+  assert.equal(result.data.entries.find(x => x.id === "same").amount, 120);
+  assert.equal(result.data.entries.find(x => x.id === "remote").amount, 70);
+  assert.equal(result.data.entries.find(x => x.id === "local").amount, 50);
+  assert.equal(result.needsUpload, true);
+});
+
+test("cloud merge prefers remote when its revision is newer", () => {
+  const result = mergeCloudAndLocal(
+    { entries: [{ id: "same", amount: 100, updatedAt: 10 }] },
+    { entries: [{ id: "same", amount: 120, updatedAt: 20 }] }
+  );
+  assert.equal(result.data.entries[0].amount, 120);
+  assert.equal(result.needsUpload, false);
+});
+
+test("Firestore diff only sends changed records and never deletes remote-only records", () => {
+  const previous = { entries: [{ id: "a", amount: 10 }, { id: "b", amount: 20 }] };
+  const next = { entries: [{ id: "a", amount: 15 }] };
+  const diff = diffFirestoreCollections(previous, next);
+  assert.deepEqual(diff.expenses, [{ id: "a", amount: 15 }]);
 });
