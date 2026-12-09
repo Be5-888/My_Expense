@@ -203,7 +203,7 @@ test("Firestore adapter always scopes reads and writes to the supplied UID", asy
   const calls = [];
   const sdk = {
     collection: (_db, ...parts) => ({ path: parts.join("/") }),
-    doc: (parent, id) => ({ path: parent.path ? parent.path + "/" + id : [parent.parts, id].filter(Boolean).join("/") }),
+    doc: (parent, ...parts) => ({ path: parent.path ? [parent.path, ...parts].join("/") : parts.join("/") }),
     setDoc: async (ref, value, options) => calls.push({ type: "set", path: ref.path, value, options }),
     deleteDoc: async ref => calls.push({ type: "delete", path: ref.path })
   };
