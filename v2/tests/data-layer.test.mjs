@@ -91,7 +91,7 @@ import { createTemporarySlipSession, processTemporarySlip } from "../data/tempor
 import { extractSlipAmounts } from "../data/slip-ocr.js";
 import { userCollection, putUserRecord, removeUserRecord, watchAllUserCollections, subscribeUserData } from "../data/firestore-store.js";
 import { generateCurrentMonthEntries } from "../data/recurrence.js";
-import { createCardPayment, reverseCardPayment, getCardPaymentCandidates, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment } from "../data/payments.js";
+import { createCardPayment, reverseCardPayment, getCardPaymentCandidates, getTransferSlipCandidates, createTransferSlipPayment, reverseTransferSlipPayment, unpayExpense } from "../data/payments.js";
 import { addExpense, addRecurringTemplate, addInstallmentPlan, stopRecurringTemplate, skipInstallment, addCustomCategory } from "../data/expense-service.js";
 import { mergeCloudAndLocal, diffFirestoreCollections } from "../data/sync-merge.js";
 
@@ -512,4 +512,34 @@ test("credit-card payment cannot mark selected expenses paid when payment is low
     issuer: "KBank", statementMonth: "2026-12", paidAt: "2026-12-20",
     paymentAmount: 90, expenseIds: ["a"], confirmAmountDifference: true
   }), /ยอดชำระน้อยกว่า/);
+});
+
+
+test("unpaying one expense from a grouped card payment leaves other linked expenses paid and preserves history", () => {
+  const source = {
+    entries: [
+      { id: "a", amount: 100, paid: true, paymentId: "p1" },
+      { id: "b", amount: 200, paid: true, paymentId: "p1" }
+    ],
+    cardPayments: [{ id: "p1", expenseIds: ["a", "b"], status: "completed", paymentAmount: 300 }]
+  };
+  const result = unpayExpense(source, "a", "2026-12-09T00:00:00Z");
+  assert.equal(result.entries.find(x => x.id === "a").paid, false);
+  assert.equal("paymentId" in result.entries.find(x => x.id === "a"), false);
+  assert.equal(result.entries.find(x => x.id === "b").paid, true);
+  assert.deepEqual(result.cardPayments[0].expenseIds, ["a", "b"]);
+  assert.deepEqual(result.cardPayments[0].unlinkedExpenseIds, ["a"]);
+  assert.equal(result.cardPayments[0].status, "partially-reversed");
+});
+
+test("unpaying a transfer-slip item reverses only that link and keeps its payment record", () => {
+  const source = {
+    entries: [{ id: "a", paid: true, transferSlipId: "t1" }, { id: "b", paid: true }],
+    transferPayments: [{ id: "t1", expenseIds: ["a"], status: "completed" }]
+  };
+  const result = unpayExpense(source, "a", "2026-12-09T00:00:00Z");
+  assert.equal(result.entries.find(x => x.id === "a").paid, false);
+  assert.equal(result.entries.find(x => x.id === "b").paid, true);
+  assert.equal(result.transferPayments[0].status, "reversed");
+  assert.deepEqual(result.transferPayments[0].expenseIds, ["a"]);
 });
