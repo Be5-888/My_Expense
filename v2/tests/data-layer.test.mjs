@@ -283,7 +283,7 @@ test("credit-card payment requires explicit confirmation for amount difference",
   const source = { entries: [{ id: "a", amount: 100, bank: "KBank", paymentMethod: "credit-card", dueDate: "2026-12-10", paid: false }] };
   assert.throws(() => createCardPayment(source, {
     issuer: "KBank", statementMonth: "2026-12", paidAt: "2026-12-20",
-    paymentAmount: 90, expenseIds: ["a"]
+    paymentAmount: 110, expenseIds: ["a"]
   }), /ยืนยันส่วนต่าง/);
 });
 
@@ -503,4 +503,13 @@ test("payment services reject impossible dates and invalid statement months", ()
   assert.throws(() => createTransferSlipPayment({ entries: [{ id: "a", amount: 10, paid: false }] }, {
     amount: 10, paidAt: "2026-02-30", expenseId: "a"
   }), /วันที่โอนไม่ถูกต้อง/);
+});
+
+
+test("credit-card payment cannot mark selected expenses paid when payment is lower than their total", () => {
+  const source = { entries: [{ id: "a", amount: 100, bank: "KBank", paymentMethod: "credit-card", dueDate: "2026-12-10", paid: false }] };
+  assert.throws(() => createCardPayment(source, {
+    issuer: "KBank", statementMonth: "2026-12", paidAt: "2026-12-20",
+    paymentAmount: 90, expenseIds: ["a"], confirmAmountDifference: true
+  }), /ยอดชำระน้อยกว่า/);
 });
