@@ -11,6 +11,7 @@
 - `data/temporary-slip.js`: จัดการอายุ File/Object URL ระหว่าง OCR พร้อมล้าง input และ preview
 - `data/slip-ocr.js`: OCR ภาษาไทย/อังกฤษในเบราว์เซอร์ด้วย Tesseract.js และแยกยอดเงินเป็น candidate โดยไม่เลือกหรือจับคู่ให้อัตโนมัติ
 - `data/recurrence.js`: สร้างรายการประจำเฉพาะวันที่ยังไม่ผ่าน และสร้างงวดผ่อนพร้อมลำดับงวด/จำนวนงวด
+- `data/payments.js`: จัดสรรการชำระบัตรเครดิตเฉพาะรายการที่เลือก รองรับชำระบางส่วนและการย้อนรายการโดยเก็บประวัติ
 
 ## Firestore collections เป้าหมาย
 - `users/{uid}/expenses/{expenseId}`
