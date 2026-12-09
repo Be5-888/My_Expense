@@ -1,4 +1,4 @@
-import { COLLECTIONS, normalizeData } from "./schema.js";
+import { COLLECTIONS } from "./schema.js";
 import { removeTemporarySlipData } from "./backup.js";
 
 export function toFirestoreCollections(input) {
@@ -27,7 +27,7 @@ export function fromFirestoreCollections(collections = {}) {
   const payments = Array.isArray(collections[COLLECTIONS.payments]) ? collections[COLLECTIONS.payments] : [];
   const profile = (collections[COLLECTIONS.settings] || []).find(item => item.id === "profile") || {};
   const { id: _profileId, ...settings } = profile;
-  return normalizeData({
+  return removeTemporarySlipData({
     entries: collections[COLLECTIONS.expenses] || [],
     templates: [
       ...(collections[COLLECTIONS.recurringTemplates] || []).map(item => ({ ...item, type: "recurring" })),
