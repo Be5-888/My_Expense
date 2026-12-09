@@ -2,22 +2,29 @@
 
 โฟลเดอร์นี้พัฒนาแยกจากเว็บที่ใช้งานจริง และยังไม่ถูกนำขึ้น Production
 
-## สิ่งที่เริ่มวางไว้
-- data/schema.js: โครงสร้างข้อมูลเวอร์ชันใหม่และตัวแปลงข้อมูลจากรูปแบบเดิม
-- data/local-store.js: เก็บข้อมูลแยกตาม Firebase UID บนอุปกรณ์
-- data/backup.js: ส่งออก/อ่านไฟล์สำรอง JSON และรองรับไฟล์สำรองรูปแบบเดิม
-- data/firestore-store.js: ชั้นเชื่อม Firestore ที่จำกัด path ไว้ใต้ users/{uid}
+## โมดูลที่มีอยู่
+- `data/schema.js`: schema version, normalization และ migration
+- `data/local-store.js`: local storage แยกตาม Firebase UID และกรองข้อมูลรูปก่อนบันทึก
+- `data/backup.js`: export/import JSON รองรับไฟล์เก่า และกรองรูป/Blob URL ออกจาก Backup
+- `data/firestore-store.js`: Firestore adapter จำกัด path ใต้ `users/{uid}`
+- `data/firestore-mapping.js`: แปลงข้อมูลเป็น collections และไม่ restore รูปสลิป
+- `data/temporary-slip.js`: จัดการอายุ File/Object URL ระหว่าง OCR พร้อม cleanup เมื่อสำเร็จหรือล้มเหลว
 
-## โครงสร้าง Firestore เป้าหมาย
-- users/{uid}/expenses/{expenseId}
-- users/{uid}/recurringTemplates/{templateId}
-- users/{uid}/installmentPlans/{planId}
-- users/{uid}/payments/{paymentId}
-- users/{uid}/categories/{categoryId}
-- users/{uid}/settings/{settingId}
+## Firestore collections เป้าหมาย
+- `users/{uid}/expenses/{expenseId}`
+- `users/{uid}/recurringTemplates/{templateId}`
+- `users/{uid}/installmentPlans/{planId}`
+- `users/{uid}/payments/{paymentId}`
+- `users/{uid}/categories/{categoryId}`
+- `users/{uid}/settings/{settingId}`
 
-## ข้อจำกัดช่วงนี้
-- ยังไม่ใช้ Firebase Storage เพราะต้องการพักบริการที่อาจมีค่าใช้จ่าย
-- รูปสลิปจึงยังไม่ซิงค์ข้ามอุปกรณ์; ต้องเก็บไว้ในเครื่องหรือรวมในไฟล์ Backup ก่อน
-- ห้ามนำไฟล์ในโฟลเดอร์นี้ขึ้น Production จนกว่าจะเชื่อมกับ UI และทดสอบการซิงค์หลายอุปกรณ์ การลบรายการ และการกู้คืนครบ
-- การรีเซ็ต Firestore เดิมยังไม่ได้ดำเนินการ
+## ข้อจำกัดปัจจุบัน
+- ยังไม่มี UI v2 ที่เชื่อมโมดูลเหล่านี้เข้าด้วยกัน
+- ยังไม่ถือว่า cloud sync หลายอุปกรณ์, conflict handling, OCR integration หรือ mobile UX พร้อมใช้งาน
+- Firebase Storage ไม่ได้เปิดใช้
+- รูปสลิปต้องใช้ผ่าน `temporary-slip.js` และไม่ถูกบันทึกลง localStorage, Firestore, Storage หรือ Backup
+- ข้อมูล Firestore เดิมยังคงอยู่และไม่มีการรัน reset
+- Production และ branch `main` ไม่ถูกแก้ไขโดยงาน v2
+
+## ทดสอบ
+รัน `npm test` ด้วย Node.js 20 ขึ้นไป
