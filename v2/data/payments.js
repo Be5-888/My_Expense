@@ -126,3 +126,43 @@ export function reverseTransferSlipPayment(data, paymentId, reversedAt = new Dat
     : item);
   return { ...data, entries, transferPayments };
 }
+
+
+/** Unpay exactly one expense while retaining the original payment audit trail. */
+export function unpayExpense(data, expenseId, reversedAt = new Date().toISOString()) {
+  const target = (data.entries || []).find(item => item.id === expenseId && !item.deletedAt);
+  if (!target || !target.paid) throw new Error("ไม่พบรายการที่ชำระแล้ว");
+  let cardPayments = data.cardPayments || [];
+  let transferPayments = data.transferPayments || [];
+
+  if (target.paymentId) {
+    const payment = cardPayments.find(item => item.id === target.paymentId);
+    if (!payment) throw new Error("ไม่พบประวัติการชำระบัตรเครดิต");
+    const originalIds = payment.expenseIds || [];
+    const unlinkedExpenseIds = [...new Set([...(payment.unlinkedExpenseIds || []), expenseId])];
+    const allUnlinked = originalIds.every(id => unlinkedExpenseIds.includes(id));
+    cardPayments = cardPayments.map(item => item.id === payment.id ? {
+      ...item,
+      unlinkedExpenseIds,
+      status: allUnlinked ? "reversed" : "partially-reversed",
+      ...(allUnlinked ? { reversedAt } : {}),
+      lastUnlinkedAt: reversedAt
+    } : item);
+  }
+
+  if (target.transferSlipId) {
+    const payment = transferPayments.find(item => item.id === target.transferSlipId);
+    if (!payment) throw new Error("ไม่พบประวัติการจับคู่สลิป");
+    const unlinkedExpenseIds = [...new Set([...(payment.unlinkedExpenseIds || []), expenseId])];
+    transferPayments = transferPayments.map(item => item.id === payment.id ? {
+      ...item, unlinkedExpenseIds, status: "reversed", reversedAt
+    } : item);
+  }
+
+  const entries = data.entries.map(item => {
+    if (item.id !== expenseId) return item;
+    const { paymentId: _paymentId, transferSlipId: _transferSlipId, ...rest } = item;
+    return { ...rest, paid: false, updatedAt: Date.now() };
+  });
+  return { ...data, entries, cardPayments, transferPayments };
+}
