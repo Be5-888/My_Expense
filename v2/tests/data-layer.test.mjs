@@ -264,9 +264,9 @@ test("installment generation tracks current installment and fixed total", () => 
 
 test("credit-card payment marks only manually selected entries and preserves partial unpaid items", () => {
   const source = { entries: [
-    { id: "a", amount: 100, bank: "KBank", dueDate: "2026-12-10", paid: false },
-    { id: "b", amount: 200, bank: "KBank", dueDate: "2026-12-15", paid: false },
-    { id: "c", amount: 300, bank: "SCB", dueDate: "2026-12-15", paid: false }
+    { id: "a", amount: 100, bank: "KBank", paymentMethod: "credit-card", dueDate: "2026-12-10", paid: false },
+    { id: "b", amount: 200, bank: "KBank", paymentMethod: "credit-card", dueDate: "2026-12-15", paid: false },
+    { id: "c", amount: 300, bank: "SCB", paymentMethod: "credit-card", dueDate: "2026-12-15", paid: false }
   ] };
   assert.equal(getCardPaymentCandidates(source, "KBank", "2026-12").length, 2);
   const result = createCardPayment(source, {
@@ -279,7 +279,7 @@ test("credit-card payment marks only manually selected entries and preserves par
 });
 
 test("credit-card payment requires explicit confirmation for amount difference", () => {
-  const source = { entries: [{ id: "a", amount: 100, bank: "KBank", dueDate: "2026-12-10", paid: false }] };
+  const source = { entries: [{ id: "a", amount: 100, bank: "KBank", paymentMethod: "credit-card", dueDate: "2026-12-10", paid: false }] };
   assert.throws(() => createCardPayment(source, {
     issuer: "KBank", statementMonth: "2026-12", paidAt: "2026-12-20",
     paymentAmount: 90, expenseIds: ["a"]
@@ -394,4 +394,25 @@ test("Firestore subscription emits normalized data only after every collection l
   assert.ok(emitted);
   assert.deepEqual(emitted.entries, []);
   assert.deepEqual(emitted.templates, []);
+});
+
+
+test("legacy expenses with a bank issuer are classified as credit-card expenses", () => {
+  const migrated = migrateLegacyData({ entries: [{ id: "old-card", amount: 500, bank: "KBank" }, { id: "cash", amount: 20 }] });
+  assert.equal(migrated.entries.find(x => x.id === "old-card").paymentMethod, "credit-card");
+  assert.equal(migrated.entries.find(x => x.id === "cash").paymentMethod, "other");
+});
+
+test("credit-card candidates exclude ordinary expenses with the same bank field", () => {
+  const source = { entries: [
+    { id: "card", amount: 100, bank: "KBank", paymentMethod: "credit-card", dueDate: "2026-12-10", paid: false },
+    { id: "other", amount: 100, bank: "KBank", paymentMethod: "other", dueDate: "2026-12-10", paid: false }
+  ] };
+  assert.deepEqual(getCardPaymentCandidates(source, "KBank", "2026-12").map(x => x.id), ["card"]);
+});
+
+test("expense creation rejects impossible calendar dates", () => {
+  assert.throws(() => addExpense({ entries: [] }, {
+    title: "Invalid", amount: 10, dueDate: "2026-02-30"
+  }), /วันที่ไม่ถูกต้อง/);
 });
