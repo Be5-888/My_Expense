@@ -69,8 +69,8 @@ export function addRecurringTemplate(data, input, createId = () => crypto.random
 }
 
 export function addInstallmentPlan(data, input, createId = () => crypto.randomUUID()) {
-  const totalMonths = Math.floor(Number(input?.totalMonths));
-  if (!Number.isInteger(totalMonths) || totalMonths < 1 || totalMonths > 120) throw new Error("จำนวนงวดต้องอยู่ระหว่าง 1–120 เดือน");
+  const totalMonths = Number(input?.totalMonths);
+  if (!Number.isInteger(totalMonths) || totalMonths < 1 || totalMonths > 120) throw new Error("จำนวนงวดต้องเป็นจำนวนเต็มระหว่าง 1–120 เดือน");
   const startDate = requireDate(input?.startDate);
   const template = {
     id: requireId(createId),
@@ -98,7 +98,7 @@ export function stopRecurringTemplate(data, templateId) {
 }
 
 export function skipInstallment(data, templateId, installmentNumber) {
-  const number = Math.floor(Number(installmentNumber));
+  const number = Number(installmentNumber);
   const template = (data.templates || []).find(item => item.id === templateId && item.type === "installment");
   if (!template) throw new Error("ไม่พบแผนผ่อน");
   if (!Number.isInteger(number) || number < 1 || number > Number(template.totalMonths)) {
