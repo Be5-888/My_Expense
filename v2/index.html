@@ -168,6 +168,7 @@ function startWatch(uid){
  const names=["expenses","recurringTemplates","installmentPlans","payments","categories","settings"];
  for(const name of names){
   stops.push(onSnapshot(collection(db,"users",uid,name),async snap=>{
+   if(user?.uid!==uid)return;
    remoteCollections[name]=snap.docs.map(d=>({...d.data(),id:d.id}));ready.add(name);
    if(ready.size===names.length&&!initialized){
     initialized=true;
@@ -179,6 +180,7 @@ function startWatch(uid){
      getDoc(doc(db,"users",uid,"appData","main"))
     ]);
     const oldDocs=[oldPreview,oldApp].filter(s=>s.exists()).map(s=>s.data());
+    if(user?.uid!==uid)return;
     const legacyData=createEmptyData();
     for(const legacy of oldDocs){
      const migrated=migrateLegacyData(legacy);
