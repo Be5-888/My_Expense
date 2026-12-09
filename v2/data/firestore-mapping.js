@@ -1,14 +1,13 @@
 import { COLLECTIONS, normalizeData } from "./schema.js";
-
-const stripLocalImage = ({ slipImageDataUrl, ...record }) => record;
+import { removeTemporarySlipData } from "./backup.js";
 
 export function toFirestoreCollections(input) {
-  const data = normalizeData(input);
+  const data = removeTemporarySlipData(input);
   const recurring = data.templates.filter(item => item.type !== "installment");
   const installments = data.templates.filter(item => item.type === "installment");
   const payments = [
-    ...data.cardPayments.map(item => ({ ...stripLocalImage(item), paymentType: "credit-card" })),
-    ...data.transferPayments.map(item => ({ ...stripLocalImage(item), paymentType: "transfer-slip" }))
+    ...data.cardPayments.map(item => ({ ...item, paymentType: "credit-card" })),
+    ...data.transferPayments.map(item => ({ ...item, paymentType: "transfer-slip" }))
   ];
   const categories = data.categories.map(name => ({
     id: encodeURIComponent(name.toLocaleLowerCase("th-TH")),
@@ -24,18 +23,8 @@ export function toFirestoreCollections(input) {
   };
 }
 
-export function fromFirestoreCollections(collections = {}, localData = {}) {
-  const local = normalizeData(localData);
+export function fromFirestoreCollections(collections = {}) {
   const payments = Array.isArray(collections[COLLECTIONS.payments]) ? collections[COLLECTIONS.payments] : [];
-  const localImageByPaymentId = new Map(
-    [...local.cardPayments, ...local.transferPayments]
-      .filter(item => item.slipImageDataUrl)
-      .map(item => [item.id, item.slipImageDataUrl])
-  );
-  const restoreImage = item => ({
-    ...item,
-    ...(localImageByPaymentId.has(item.id) ? { slipImageDataUrl: localImageByPaymentId.get(item.id) } : {})
-  });
   const profile = (collections[COLLECTIONS.settings] || []).find(item => item.id === "profile") || {};
   const { id: _profileId, ...settings } = profile;
   return normalizeData({
@@ -44,8 +33,8 @@ export function fromFirestoreCollections(collections = {}, localData = {}) {
       ...(collections[COLLECTIONS.recurringTemplates] || []).map(item => ({ ...item, type: "recurring" })),
       ...(collections[COLLECTIONS.installmentPlans] || []).map(item => ({ ...item, type: "installment" }))
     ],
-    cardPayments: payments.filter(item => item.paymentType === "credit-card").map(restoreImage),
-    transferPayments: payments.filter(item => item.paymentType === "transfer-slip").map(restoreImage),
+    cardPayments: payments.filter(item => item.paymentType === "credit-card"),
+    transferPayments: payments.filter(item => item.paymentType === "transfer-slip"),
     categories: (collections[COLLECTIONS.categories] || []).map(item => item.name).filter(Boolean),
     settings
   });
