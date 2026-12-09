@@ -50,8 +50,8 @@ footer{max-width:720px;margin:25px auto 0;padding:0 18px;color:var(--muted);font
 .authbar{max-width:720px;margin:0 auto 10px;padding:0 16px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
 .syncpill{border-radius:999px;background:#eef7f2;color:#16764e;padding:6px 10px;font-weight:700}
 .authscreen{position:fixed;inset:0;background:#f6f7fb;z-index:20;display:none;align-items:center;justify-content:center;padding:18px}
-.authscreen.show{display:flex}.authcard{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 12px 40px #20223612}
-.authcard h2{margin:0 0 14px}.authcard p{font-size:13px;color:var(--muted);line-height:1.5}.authcard button{border:0;border-radius:12px;padding:12px 14px;font-weight:700}.auth-tabs{display:flex;gap:8px;margin-bottom:14px;padding:4px;background:#f0f1f6;border-radius:14px}.auth-tabs .auth-tab{flex:1;background:transparent;color:var(--muted)}.auth-tabs .auth-tab.active{background:#fff;color:var(--accent);box-shadow:0 1px 5px #20223616}.auth-submit{width:100%;margin-top:16px}.authmsg{font-size:12px;color:var(--red);min-height:18px;margin-top:8px}.cloudnote{font-size:11px;color:var(--muted);line-height:1.5;margin-top:10px}
+.authscreen.show{display:flex}.authcard{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 12px 40px #20223612}
+.authcard h2{margin:0 0 8px}.authcard p{font-size:13px;color:var(--muted);line-height:1.5}.authcard button{border:0;border-radius:12px;padding:12px 14px;font-weight:700}.auth-submit{width:100%;margin-top:16px}.authmsg{font-size:12px;color:var(--red);min-height:18px;margin-top:8px}.cloudnote{font-size:11px;color:var(--muted);line-height:1.5;margin-top:10px}.authlink{display:block;text-align:center;margin-top:16px;color:var(--accent);font-size:13px;font-weight:650;text-decoration:none}.authback{display:inline-block;margin-bottom:16px;color:var(--accent);font-size:13px;text-decoration:none;font-weight:650}
 </style>
 </head>
 <body>
@@ -163,14 +163,48 @@ document.getElementById('importBtn').onclick=()=>{if(!user)return alert('กร�
 document.getElementById('importLegacyBtn').onclick=()=>{if(!user)return alert('กรุณาเข้าสู่ระบบก่อน');const legacy=loadData(KEY);if(!legacy.entries.length&&!legacy.templates.length)return alert('ไม่พบข้อมูลเดิมในเครื่อง');if(confirm(`พบข้อมูลเดิม ${legacy.entries.length} รายการ และรายการประจำ ${legacy.templates.length} รายการ\\nต้องการรวมเข้ากับบัญชี ${user.email} หรือไม่? ข้อมูลเดิมจะไม่ถูกลบ`)){data=mergeData(data,legacy);save();alert('นำเข้าข้อมูลเดิมและบันทึกแยกในบัญชีนี้แล้ว')}};document.getElementById('importFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!Array.isArray(parsed.entries)||!Array.isArray(parsed.templates))throw Error();if(confirm('นำเข้าข้อมูลนี้และรวมกับข้อมูลปัจจุบันหรือไม่?')){data=mergeData(data,parsed);save();document.getElementById('dataOverlay').classList.remove('show')}}catch{alert('ไฟล์ไม่ถูกต้องหรืออ่านไม่ได้')}ev.target.value=''};
 document.getElementById('syncNowBtn').onclick=()=>pushCloud();document.getElementById('logoutBtn').onclick=async()=>{if(confirm('ออกจากระบบบนอุปกรณ์นี้หรือไม่?'))await signOut(auth)};
 
-// Auth screen
-const authScreen=document.createElement('div');authScreen.className='authscreen';authScreen.id='authScreen';authScreen.innerHTML=`<div class="authcard"><h2>My Expenses</h2><div class="auth-tabs"><button type="button" class="auth-tab active" id="showLogin">เข้าสู่ระบบ</button><button type="button" class="auth-tab" id="showRegister">สมัครสมาชิก</button></div><p id="authIntro">เข้าสู่ระบบเพื่อซิงค์ข้อมูลส่วนตัวระหว่างอุปกรณ์</p><section id="loginPanel"><label>อีเมล</label><input id="loginEmail" type="email" autocomplete="username" placeholder="กรอกอีเมล"><label>รหัสผ่าน</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน"><button class="primary auth-submit" id="loginBtn">เข้าสู่ระบบ</button><button class="smallbtn" id="resetBtn">ลืมรหัสผ่าน</button></section><section id="registerPanel" hidden><label>อีเมล</label><input id="registerEmail" type="email" autocomplete="email" placeholder="กรอกอีเมลสำหรับสมัคร"><label>ตั้งรหัสผ่าน</label><input id="registerPassword" type="password" autocomplete="new-password" placeholder="อย่างน้อย 6 ตัวอักษร"><button class="primary auth-submit" id="registerBtn">สร้างบัญชี</button></section><div class="authmsg" id="authMsg"></div><div class="cloudnote">บัญชีแต่ละบัญชีมีข้อมูลแยกจากกัน ข้อมูลเดิมในอุปกรณ์จะไม่ถูกลบโดยอัตโนมัติ</div></div>`;document.body.appendChild(authScreen);
-const msg=t=>document.getElementById('authMsg').textContent=t;const email=()=>document.getElementById('loginEmail').value.trim();const pass=()=>document.getElementById('loginPassword').value;const switchAuth=mode=>{const login=mode==='login';document.getElementById('loginPanel').hidden=!login;document.getElementById('registerPanel').hidden=login;document.getElementById('showLogin').classList.toggle('active',login);document.getElementById('showRegister').classList.toggle('active',!login);document.getElementById('authIntro').textContent=login?'เข้าสู่ระบบเพื่อซิงค์ข้อมูลส่วนตัวระหว่างอุปกรณ์':'สร้างบัญชีใหม่เพื่อแยกข้อมูลรายจ่ายของคุณ';msg('')};document.getElementById('showLogin').onclick=()=>switchAuth('login');document.getElementById('showRegister').onclick=()=>switchAuth('register');
+// Auth screen: login and registration are separate navigable pages.
+const authScreen=document.createElement('div');
+authScreen.className='authscreen';authScreen.id='authScreen';
+authScreen.innerHTML=`<div class="authcard">
+<section id="loginPage">
+<h2>เข้าสู่ระบบ</h2><p>เข้าสู่ระบบเพื่อดูและซิงค์ข้อมูลรายจ่ายของคุณ</p>
+<label for="loginEmail">อีเมล</label><input id="loginEmail" type="email" autocomplete="username" placeholder="กรอกอีเมล">
+<label for="loginPassword">รหัสผ่าน</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน">
+<button class="primary auth-submit" id="loginBtn">เข้าสู่ระบบ</button>
+<button class="smallbtn" id="resetBtn">ลืมรหัสผ่าน</button>
+<a class="authlink" href="#/signup" id="goSignup">ยังไม่มีบัญชี? สมัครสมาชิก</a>
+</section>
+<section id="registerPage" hidden>
+<a class="authback" href="#/login" id="backLogin">← กลับไปหน้าเข้าสู่ระบบ</a>
+<h2>สร้างบัญชีใหม่</h2><p>สมัครสมาชิกเพื่อเริ่มบันทึกรายจ่าย โดยข้อมูลของแต่ละบัญชีจะแยกจากกัน</p>
+<label for="registerEmail">อีเมล</label><input id="registerEmail" type="email" autocomplete="email" placeholder="กรอกอีเมล">
+<label for="registerPassword">ตั้งรหัสผ่าน</label><input id="registerPassword" type="password" autocomplete="new-password" placeholder="อย่างน้อย 6 ตัวอักษร">
+<button class="primary auth-submit" id="registerBtn">สมัครสมาชิก</button>
+<a class="authlink" href="#/login">มีบัญชีอยู่แล้ว? เข้าสู่ระบบ</a>
+</section>
+<div class="authmsg" id="authMsg"></div>
+<div class="cloudnote">ข้อมูลของแต่ละบัญชีจะถูกแยกออกจากกัน และจะไม่ลบข้อมูลเดิมในอุปกรณ์โดยอัตโนมัติ</div>
+</div>`;
+document.body.appendChild(authScreen);
+const msg=t=>document.getElementById('authMsg').textContent=t;
+const email=()=>document.getElementById('loginEmail').value.trim();
+const pass=()=>document.getElementById('loginPassword').value;
+function renderAuthRoute(){
+ const signup=location.hash==='#/signup';
+ document.getElementById('loginPage').hidden=signup;
+ document.getElementById('registerPage').hidden=!signup;
+ document.title=signup?'สมัครสมาชิก | My Expenses':'เข้าสู่ระบบ | My Expenses';
+ msg('');
+}
+document.getElementById('goSignup').addEventListener('click',()=>{history.pushState({authPage:'signup'},'','#/signup');renderAuthRoute()});
+document.getElementById('backLogin').addEventListener('click',()=>{history.pushState({authPage:'login'},'','#/login');renderAuthRoute()});
+window.addEventListener('popstate',renderAuthRoute);
 document.getElementById('loginBtn').onclick=async()=>{try{await signInWithEmailAndPassword(auth,email(),pass());msg('')}catch(e){msg(authError(e))}};
-document.getElementById('registerBtn').onclick=async()=>{try{await createUserWithEmailAndPassword(auth,document.getElementById('registerEmail').value.trim(),document.getElementById('registerPassword').value);msg('')}catch(e){msg(authError(e))}};
+document.getElementById('registerBtn').onclick=async()=>{try{const em=document.getElementById('registerEmail').value.trim(),pw=document.getElementById('registerPassword').value;if(!em||!pw)return msg('กรุณากรอกอีเมลและรหัสผ่าน');await createUserWithEmailAndPassword(auth,em,pw);msg('')}catch(e){msg(authError(e))}};
 document.getElementById('resetBtn').onclick=async()=>{try{if(!email())return msg('กรุณากรอกอีเมลก่อน');await sendPasswordResetEmail(auth,email());msg('ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว กรุณาตรวจสอบอีเมล')}catch(e){msg(authError(e))}};
 function authError(e){return ({'auth/email-already-in-use':'อีเมลนี้สมัครสมาชิกแล้ว','auth/invalid-email':'รูปแบบอีเมลไม่ถูกต้อง','auth/weak-password':'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร','auth/invalid-credential':'อีเมลหรือรหัสผ่านไม่ถูกต้อง','auth/network-request-failed':'เชื่อมต่ออินเทอร์เน็ตไม่ได้'})[e.code]||e.message}
-onAuthStateChanged(auth,async u=>{user=u;if(stopCloud){stopCloud();stopCloud=null}clearTimeout(saveTimer);if(u){data=loadData(userStorageKey(u.uid));render();document.getElementById('authScreen').classList.remove('show');document.getElementById('accountLabel').textContent='บัญชี: '+u.email;document.getElementById('addBtn').disabled=false;attachCloud()}else{data=emptyData();render();document.getElementById('authScreen').classList.add('show');document.getElementById('accountLabel').textContent='ยังไม่ได้เข้าสู่ระบบ';document.getElementById('addBtn').disabled=true;setStatus('ยังไม่ซิงค์');}});
+onAuthStateChanged(auth,async u=>{user=u;if(stopCloud){stopCloud();stopCloud=null}clearTimeout(saveTimer);if(u){data=loadData(userStorageKey(u.uid));render();document.getElementById('authScreen').classList.remove('show');document.getElementById('accountLabel').textContent='บัญชี: '+u.email;document.getElementById('addBtn').disabled=false;attachCloud()}else{data=emptyData();render();document.getElementById('authScreen').classList.add('show');if(!location.hash.startsWith('#/'))history.replaceState({authPage:'login'},'','#/login');renderAuthRoute();document.getElementById('accountLabel').textContent='ยังไม่ได้เข้าสู่ระบบ';document.getElementById('addBtn').disabled=true;setStatus('ยังไม่ซิงค์');}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
 </script>
