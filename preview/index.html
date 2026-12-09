@@ -100,7 +100,7 @@ footer{max-width:720px;margin:25px auto 0;padding:0 18px;color:var(--muted);font
  <div class="row"><div><label for="cardStatementMonth">รอบบิล (เดือน)</label><input id="cardStatementMonth" type="month"></div><div><label for="cardPaymentDate">วันที่ชำระ</label><input id="cardPaymentDate" type="date"></div></div>
  <label for="cardPaymentAmount">ยอดชำระตามสลิป / ใบแจ้งยอด (บาท)</label><input id="cardPaymentAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
  <label for="cardPaymentRef">เลขอ้างอิง (ไม่บังคับ)</label><input id="cardPaymentRef" maxlength="80" placeholder="เลขอ้างอิงการชำระ">
- <label for="cardSlipFile">แนบรูปสลิป (ไม่บังคับ)</label><input id="cardSlipFile" type="file" accept="image/*" capture="environment">
+ <label for="cardSlipFile">แนบรูปสลิป (ไม่บังคับ)</label><input id="cardSlipFile" type="file" accept="image/*">
  <button type="button" class="cancel" id="readCardSlip" style="width:100%;margin-top:8px">อ่านยอดเงินจากสลิป (OCR)</button>
  <div id="slipOcrStatus" class="muted" style="margin-top:7px">OCR ช่วยอ่านข้อความเท่านั้น กรุณาตรวจยอดเงินก่อนบันทึก</div>
  <div id="slipImagePreview" style="display:none;margin-top:8px"><img id="slipPreviewImage" alt="ตัวอย่างสลิป" style="max-width:100%;max-height:180px;object-fit:contain;border-radius:10px"></div>
