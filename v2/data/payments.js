@@ -13,6 +13,7 @@ export function getCardPaymentCandidates(data, issuer, statementMonth) {
     !entry.paid &&
     !entry.paymentId &&
     entry.bank === issuer &&
+    entry.paymentMethod === "credit-card" &&
     String(entry.dueDate || "").startsWith(statementMonth)
   );
 }
