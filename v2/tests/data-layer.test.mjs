@@ -445,3 +445,18 @@ test("Firestore diff only sends changed records and never deletes remote-only re
   const diff = diffFirestoreCollections(previous, next);
   assert.deepEqual(diff.expenses, [{ id: "a", amount: 15 }]);
 });
+
+
+test("skipping an installment hides its generated unpaid occurrence but never skips a paid one", () => {
+  const source = {
+    templates: [{ id: "plan", type: "installment", totalMonths: 3, skippedNumbers: [] }],
+    entries: [
+      { id: "open", installmentKey: "plan:2", paid: false },
+      { id: "paid", installmentKey: "plan:3", paid: true }
+    ]
+  };
+  const result = skipInstallment(source, "plan", 2);
+  assert.ok(result.entries.find(x => x.id === "open").deletedAt);
+  assert.equal(result.templates[0].skippedNumbers.includes(2), true);
+  assert.throws(() => skipInstallment(source, "plan", 3), /ชำระแล้ว/);
+});
