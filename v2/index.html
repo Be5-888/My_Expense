@@ -20,6 +20,14 @@ input[type="date"]{display:block!important;box-sizing:border-box!important;width
   <p id="authError" class="muted"></p>
  </div>
 </div>
+<div id="registerScreen" class="wrap auth hidden">
+ <div class="panel"><div class="brand">สมัครสมาชิก</div><p class="muted">สร้างบัญชี My Expenses ใหม่</p>
+  <div class="field"><label>อีเมล</label><input id="registerEmail" type="email" autocomplete="username"></div>
+  <div class="field" style="margin-top:10px"><label>รหัสผ่าน</label><input id="registerPassword" type="password" autocomplete="new-password"></div>
+  <div class="field" style="margin-top:10px"><label>ยืนยันรหัสผ่าน</label><input id="registerPasswordConfirm" type="password" autocomplete="new-password"></div>
+  <div class="actions"><button id="createAccountBtn">สร้างบัญชี</button><button id="backToLoginBtn" class="secondary">กลับไปเข้าสู่ระบบ</button></div><p id="registerError" class="muted"></p>
+ </div>
+</div>
 <div id="appScreen" class="wrap hidden">
  <header class="top"><div><div class="brand">My Expenses</div><div class="muted" id="accountLabel"></div></div><div style="display:flex;align-items:center;gap:8px"><span class="status" id="syncStatus">กำลังเชื่อมต่อ</span><button id="logoutBtn" class="secondary">ออกจากระบบ</button></div></header>
  <div class="summary" style="margin-top:16px">
@@ -41,7 +49,7 @@ input[type="date"]{display:block!important;box-sizing:border-box!important;width
     <div class="field full"><label>ประเภทรายการ</label><select name="entryType" id="entryType"><option value="normal">รายจ่ายทั่วไป</option><option value="credit">รายจ่ายบัตรเครดิต</option><option value="recurring">รายการประจำ</option><option value="installment">รายการผ่อน</option></select></div>
     <div class="field full hidden" id="creditNote"><p class="note">เลือกรายการนี้เป็นรายจ่ายบัตรเครดิต แล้วเลือกผู้ออกบัตรเพื่อใช้ในหน้าชำระบัตร</p></div>
     <div class="field full hidden" id="monthsField"><label id="monthsLabel">จำนวนเดือน</label><input name="months" id="monthsInput" type="number" min="1" max="360" step="1" placeholder="จำนวนเดือน"></div>
-    <div class="field full"><button type="submit">บันทึกรายจ่าย</button></div>
+    <div class="field full"><div class="actions"><button id="saveExpenseBtn" type="submit">บันทึกรายจ่าย</button><button id="cancelEditBtn" type="button" class="secondary hidden">ยกเลิกแก้ไข</button></div></div>
    </form></div>
    <div class="panel"><div class="tablehead"><h2>รายการรายจ่าย</h2><select id="expenseFilter" style="width:auto"><option value="all">ทั้งหมด</option><option value="unpaid">ยังไม่ชำระ</option><option value="paid">ชำระแล้ว</option></select></div><div id="expenseList" class="list"></div></div>
   </section>
@@ -140,10 +148,10 @@ function render(){
  fillChoiceSelects();
  const filter=$("expenseFilter").value;
  const visible=entries.filter(x=>!x.deletedAt&&(filter==="all"||(filter==="paid"?x.paid:!x.paid))).sort((a,b)=>(b.dueDate||"").localeCompare(a.dueDate||""));
- $("expenseList").innerHTML=visible.length?visible.map(x=>'<div class="item"><div class="meta"><div class="name">'+safe(x.title)+'</div><div class="muted">'+safe(x.dueDate)+' · '+safe(x.category||"ทั่วไป")+(x.bank?' · '+safe(x.bank):"")+'</div>'+(x.installmentNumber?'<span class="pill">ผ่อนครั้งที่ '+x.installmentNumber+' จาก '+x.installmentTotal+'</span>':x.recurringKey?'<span class="pill">รายการประจำ</span>':"")+'</div><div style="text-align:right"><div class="amount">'+money(x.amount)+'</div><span class="pill">'+(x.paid?"ชำระแล้ว":"ค้างชำระ")+'</span><div class="actions" style="justify-content:flex-end">'+(x.paymentId||x.transferSlipId?'<button class="secondary" data-unpay="'+safe(x.id)+'">ยกเลิกชำระรายการนี้</button>':'<button class="secondary" data-toggle="'+safe(x.id)+'">'+(x.paid?"ยกเลิกชำระ":"ทำเครื่องหมายจ่าย")+'</button>')+'<button class="danger" data-delete="'+safe(x.id)+'">ลบ</button></div></div></div>').join(""):'<div class="empty">ยังไม่มีรายการ</div>';
+ $("expenseList").innerHTML=visible.length?visible.map(x=>'<div class="item"><div class="meta"><div class="name">'+safe(x.title)+'</div><div class="muted">'+safe(x.dueDate)+' · '+safe(x.category||"ทั่วไป")+(x.bank?' · '+safe(x.bank):"")+'</div>'+(x.installmentNumber?'<span class="pill">ผ่อนครั้งที่ '+x.installmentNumber+' จาก '+x.installmentTotal+'</span>':x.recurringKey?'<span class="pill">รายการประจำ</span>':"")+'</div><div style="text-align:right"><div class="amount">'+money(x.amount)+'</div><span class="pill">'+(x.paid?"ชำระแล้ว":"ค้างชำระ")+'</span><div class="actions" style="justify-content:flex-end">'+<button class="secondary" data-edit="'+safe(x.id)+'">แก้ไข</button>(x.paymentId||x.transferSlipId?'<button class="secondary" data-unpay="'+safe(x.id)+'">ยกเลิกชำระรายการนี้</button>':'<button class="secondary" data-toggle="'+safe(x.id)+'">'+(x.paid?"ยกเลิกชำระ":"ทำเครื่องหมายจ่าย")+'</button>')+'<button class="danger" data-delete="'+safe(x.id)+'">ลบ</button></div></div></div>').join(""):'<div class="empty">ยังไม่มีรายการ</div>';
 
  const templates=(data.templates||[]).filter(t=>!t.deletedAt);
- $("expenseList").innerHTML+=templates.map(t=>'<div class="item"><div class="meta"><div class="name">'+safe(t.title)+'</div><div class="muted">'+money(t.amount)+' · เริ่ม '+safe(t.startDate)+'</div><span class="pill">'+(t.type==="installment"?"ผ่อน "+t.totalMonths+" งวด":t.durationMonths? t.durationMonths+" เดือน":"ไม่สิ้นสุด")+(t.active===false?" · หยุดแล้ว":"")+'</span></div><div class="actions">'+(t.type==="installment"?'<button class="secondary" data-skip="'+safe(t.id)+'">ข้ามงวดถัดไป</button>':'<button class="secondary" data-stop="'+safe(t.id)+'" '+(t.active===false?"disabled":"")+'>หยุดรายการ</button>')+'</div></div>').join(""); renderCardCandidates();renderHistory();
+ $("expenseList").innerHTML+=templates.map(t=>'<div class="item"><div class="meta"><div class="name">'+safe(t.title)+'</div><div class="muted">'+money(t.amount)+' · เริ่ม '+safe(t.startDate)+'</div><span class="pill">'+(t.type==="installment"?"ผ่อน "+t.totalMonths+" งวด":t.durationMonths? t.durationMonths+" เดือน":"ไม่สิ้นสุด")+(t.active===false?" · หยุดแล้ว":"")+'</span></div><div class="actions">'+(t.type==="installment"?'':'<button class="secondary" data-stop="'+safe(t.id)+'" '+(t.active===false?"disabled":"")+'>หยุดรายการ</button>')+'</div></div>').join(""); renderCardCandidates();renderHistory();
 }
 function renderCardCandidates(){
  const form=$("cardForm"),issuer=form.issuer.value,month=form.statementMonth.value;
