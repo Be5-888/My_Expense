@@ -105,7 +105,8 @@ const firebaseConfig = {
  appId:"1:259720503620:web:22accdece7964d03d4f711"
 };
 const app=getApps().some(item=>item.name==="[DEFAULT]")?getApp():initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
-const defaultCategories=["อาหารและเครื่องดื่ม","เดินทาง","ที่พักอาศัย","ค่าน้ำ/ค่าไฟ/สาธารณูปโภค","ช้อปปิ้ง","ของใช้ส่วนตัว","สุขภาพและการแพทย์","โทรศัพท์และอินเทอร์เน็ต","บันเทิงและงานอดิเรก","การศึกษา","ประกันภัย","ครอบครัว","สัตว์เลี้ยง","ภาษีและค่าธรรมเนียม","อื่น ๆ"];\nconst banks=["กสิกรไทย (KBank)","ไทยพาณิชย์ (SCB)","กรุงเทพ (BBL)","กรุงไทย (KTB)","กรุงศรีอยุธยา (BAY)","ทหารไทยธนชาต (ttb)","ยูโอบี (UOB)","ซีไอเอ็มบี ไทย (CIMB)","เกียรตินาคินภัทร (KKP)","ออมสิน (GSB)","ธนาคารอาคารสงเคราะห์ (GHB)","ธ.ก.ส. (BAAC)","ทิสโก้ (TISCO)","แลนด์ แอนด์ เฮ้าส์ (LH Bank)"];
+const defaultCategories=["อาหารและเครื่องดื่ม","เดินทาง","ที่พักอาศัย","ค่าน้ำ/ค่าไฟ/สาธารณูปโภค","ช้อปปิ้ง","ของใช้ส่วนตัว","สุขภาพและการแพทย์","โทรศัพท์และอินเทอร์เน็ต","บันเทิงและงานอดิเรก","การศึกษา","ประกันภัย","ครอบครัว","สัตว์เลี้ยง","ภาษีและค่าธรรมเนียม","อื่น ๆ"];
+const banks=["กสิกรไทย (KBank)","ไทยพาณิชย์ (SCB)","กรุงเทพ (BBL)","กรุงไทย (KTB)","กรุงศรีอยุธยา (BAY)","ทหารไทยธนชาต (ttb)","ยูโอบี (UOB)","ซีไอเอ็มบี ไทย (CIMB)","เกียรตินาคินภัทร (KKP)","ออมสิน (GSB)","ธนาคารอาคารสงเคราะห์ (GHB)","ธ.ก.ส. (BAAC)","ทิสโก้ (TISCO)","แลนด์ แอนด์ เฮ้าส์ (LH Bank)"];
 let editingExpenseId=null,user=null,data=createEmptyData(),expensePage=1,planPage=1,stops=[],ready=new Set(),remoteCollections={},ocrAmounts=[],toastTimer,initialized=false,fullSyncPromise=null,fullSyncUid=null,fullSyncScheduled=false,fullSyncScheduledUid=null;
 const $=id=>document.getElementById(id), money=n=>"฿"+Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2}), today=()=>new Date().toLocaleDateString("en-CA");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
