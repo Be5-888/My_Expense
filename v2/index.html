@@ -144,6 +144,7 @@ document.addEventListener("change",e=>{
   });
   sel.value=clean;
  }else sel.value="";
+ document.querySelectorAll('.customChoice').forEach(other=>{const wrap=other.closest('.choice-select');if(!wrap)return;wrap.querySelector('.choice-trigger').textContent=other.selectedOptions[0]?.textContent||(other.dataset.kind==="category"?"เลือกหมวดหมู่…":"เลือกธนาคาร/บัตร…");wrap.querySelector('.choice-menu').innerHTML=[...other.options].map(o=>'<button type="button" role="option" data-value="'+safe(o.value)+'">'+safe(o.textContent)+'</button>').join('')});
 });
 fillChoiceSelects();
 function render(){
