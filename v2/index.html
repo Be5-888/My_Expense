@@ -262,7 +262,6 @@ function startWatch(uid){
 function showTab(tab){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!=="tab-"+tab));}
 const backToTop=document.getElementById("backToTop");window.addEventListener("scroll",()=>backToTop.classList.toggle("visible",window.scrollY>320),{passive:true});backToTop.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
-$("expenseFilter").addEventListener("change",render);
 function updateExpenseTypeFields(){
  const type=$("entryType").value,recurring=type==="recurring",installment=type==="installment";
  $("creditNote").classList.toggle("hidden",type!=="credit");
@@ -300,14 +299,6 @@ $("expenseList").addEventListener("change",async e=>{const check=e.target.closes
 $("expenseList").addEventListener("click",async e=>{
  const edit=e.target.closest("[data-edit]");
  if(edit){const item=data.entries.find(x=>x.id===edit.dataset.edit);if(!item)return;editingExpenseId=item.id;const form=$("expenseForm");form.elements.title.value=item.title||"";form.elements.amount.value=String(item.amount??"");form.elements.dueDate.value=item.dueDate||today();form.elements.category.value=item.category||"";$("entryType").value=item.paymentMethod==="credit-card"?"credit":"normal";form.elements.bank.value=item.bank||"";updateExpenseTypeFields();$("saveExpenseBtn").textContent="บันทึกการแก้ไข";$("cancelEditBtn").classList.remove("hidden");form.scrollIntoView({behavior:"smooth",block:"start"});return}
- const stop=e.target.closest("[data-stop]");if(stop){await persist(stopRecurringTemplate(data,stop.dataset.stop));notify("หยุดรายการประจำแล้ว");return}
- const deleteTemplate=e.target.closest("[data-delete-template]");
- if(deleteTemplate){const id=deleteTemplate.dataset.deleteTemplate;const template=data.templates.find(t=>t.id===id);if(!template)return;
- const related=(data.entries||[]).filter(x=>x.templateId===id||x.installmentPlanId===id||String(x.recurringKey||"").startsWith(id+":")||String(x.installmentKey||"").startsWith(id+":"));
- const unpaidRelated=related.filter(x=>!x.paid&&!x.paymentId&&!x.transferSlipId);
- if(!confirm("ลบแผน "+(template.title||"รายการนี้")+"?"+(unpaidRelated.length?" รายการที่ยังไม่ชำระ "+unpaidRelated.length+" รายการจะถูกซ่อนด้วย":" รายการที่ชำระแล้วจะยังเก็บไว้ในประวัติ")))return;
- const now=Date.now();const next={...data,templates:data.templates.map(t=>t.id===id?{...t,deletedAt:now,updatedAt:now}:t),entries:data.entries.map(x=>unpaidRelated.some(u=>u.id===x.id)?{...x,deletedAt:now,updatedAt:now}:x)};
- await persist(next);notify("ลบแผนและรายการที่ยังไม่ชำระแล้ว");return}
  const toggle=e.target.closest("[data-toggle]"),unpay=e.target.closest("[data-unpay]"),del=e.target.closest("[data-delete]");
  if(toggle){const id=toggle.dataset.toggle;const entries=data.entries.map(x=>x.id===id?{...x,paid:!x.paid,paymentId:undefined,transferSlipId:undefined,updatedAt:Date.now()}:x);await persist({...data,entries})}
  if(unpay){try{await persist(unpayExpense(data,unpay.dataset.unpay));notify("ยกเลิกชำระเฉพาะรายการนี้แล้ว")}catch(err){notify(err.message)}}
