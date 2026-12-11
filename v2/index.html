@@ -134,8 +134,8 @@ document.addEventListener("change",e=>{
 });
 fillChoiceSelects();
 function render(){
- const currentMonth=today().slice(0,7), selectedMonth=$("expenseMonthFilter").value||currentMonth, entries=(data.entries||[]).filter(x=>!x.deletedAt), unpaid=entries.filter(x=>!x.paid);
- $("monthTotal").textContent=money(entries.filter(x=>(x.dueDate||"").startsWith(selectedMonth)).reduce((s,x)=>s+Number(x.amount||0),0));
+ const currentMonth=today().slice(0,7), selectedMonth=$("expenseMonthFilter").value||currentMonth, entries=(data.entries||[]).filter(x=>!x.deletedAt), monthEntries=entries.filter(x=>(x.dueDate||"").startsWith(selectedMonth)), unpaid=monthEntries.filter(x=>!x.paid);
+ $("monthTotal").textContent=money(monthEntries.reduce((s,x)=>s+Number(x.amount||0),0));
  $("unpaidTotal").textContent=money(unpaid.reduce((s,x)=>s+Number(x.amount||0),0));$("unpaidCount").textContent=unpaid.length;
  fillChoiceSelects();
  const filter=$("expenseFilter").value;
