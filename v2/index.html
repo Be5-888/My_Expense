@@ -147,6 +147,14 @@ document.addEventListener("change",e=>{
  document.querySelectorAll('.customChoice').forEach(other=>{const wrap=other.closest('.choice-select');if(!wrap)return;wrap.querySelector('.choice-trigger').textContent=other.selectedOptions[0]?.textContent||(other.dataset.kind==="category"?"เลือกหมวดหมู่…":"เลือกธนาคาร/บัตร…");wrap.querySelector('.choice-menu').innerHTML=[...other.options].map(o=>'<button type="button" role="option" data-value="'+safe(o.value)+'">'+safe(o.textContent)+'</button>').join('')});
 });
 fillChoiceSelects();
+{
+ const sel=$("entryType"),wrap=document.createElement("div");wrap.className="choice-select";sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(sel);
+ const trigger=document.createElement("button");trigger.type="button";trigger.className="choice-trigger";trigger.setAttribute("aria-haspopup","listbox");
+ const menu=document.createElement("div");menu.className="choice-menu";menu.hidden=true;menu.setAttribute("role","listbox");
+ wrap.append(trigger,menu);
+ const refresh=()=>{trigger.textContent=sel.selectedOptions[0]?.textContent||"เลือกประเภทรายการ";menu.innerHTML=[...sel.options].map(o=>'<button type="button" role="option" data-value="'+safe(o.value)+'">'+safe(o.textContent)+'</button>').join("")};
+ refresh();sel.addEventListener("change",refresh);
+}
 function render(){
  const currentMonth=today().slice(0,7), selectedMonth=$("expenseMonthFilter").value||currentMonth, entries=(data.entries||[]).filter(x=>!x.deletedAt), monthEntries=entries.filter(x=>(x.dueDate||"").startsWith(selectedMonth)), unpaid=monthEntries.filter(x=>!x.paid);
  $("monthTotal").textContent=money(monthEntries.reduce((s,x)=>s+Number(x.amount||0),0));
