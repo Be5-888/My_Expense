@@ -2,6 +2,7 @@ export const SCHEMA_VERSION = 1;
 
 export const COLLECTIONS = Object.freeze({
   expenses: "expenses",
+  incomes: "incomes",
   recurringTemplates: "recurringTemplates",
   installmentPlans: "installmentPlans",
   payments: "payments",
@@ -15,6 +16,7 @@ export function createEmptyData() {
   return {
     schemaVersion: SCHEMA_VERSION,
     entries: [],
+    incomes: [],
     templates: [],
     cardPayments: [],
     transferPayments: [],
@@ -28,6 +30,7 @@ export function normalizeData(value = {}) {
   return {
     schemaVersion: SCHEMA_VERSION,
     entries: asArray(value.entries),
+    incomes: asArray(value.incomes),
     templates,
     cardPayments: asArray(value.cardPayments),
     transferPayments: asArray(value.transferPayments),
@@ -63,6 +66,7 @@ export function migrateLegacyData(value = {}) {
       ...item,
       paymentMethod: item.paymentMethod || (item.bank ? "credit-card" : "other")
     })),
+    incomes: source.incomes,
     templates: [...recurring, ...installments],
     cardPayments: source.cardPayments,
     transferPayments: source.transferPayments,
