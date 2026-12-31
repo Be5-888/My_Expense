@@ -21,6 +21,7 @@ function mergeRecords(local = [], remote = []) {
 /** Merge remote snapshots with local data using updatedAt; newer local-only records survive reconnect. */
 export function mergeCloudAndLocal(local, cloud) {
   const entries = mergeRecords(local.entries, cloud.entries);
+  const incomes = mergeRecords(local.incomes, cloud.incomes);
   const templates = mergeRecords(local.templates, cloud.templates);
   const cardPayments = mergeRecords(local.cardPayments, cloud.cardPayments);
   const transferPayments = mergeRecords(local.transferPayments, cloud.transferPayments);
@@ -29,6 +30,7 @@ export function mergeCloudAndLocal(local, cloud) {
   const data = {
     ...cloud,
     entries: entries.records,
+    incomes: incomes.records,
     templates: templates.records,
     cardPayments: cardPayments.records,
     transferPayments: transferPayments.records,
@@ -37,7 +39,7 @@ export function mergeCloudAndLocal(local, cloud) {
   };
   return {
     data,
-    needsUpload: entries.needsUpload || templates.needsUpload || cardPayments.needsUpload ||
+    needsUpload: entries.needsUpload || incomes.needsUpload || templates.needsUpload || cardPayments.needsUpload ||
       transferPayments.needsUpload || categories.length !== (cloud.categories || []).length
   };
 }
