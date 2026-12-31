@@ -15,6 +15,7 @@ export function toFirestoreCollections(input) {
   }));
   return {
     [COLLECTIONS.expenses]: data.entries,
+    [COLLECTIONS.incomes]: data.incomes,
     [COLLECTIONS.recurringTemplates]: recurring,
     [COLLECTIONS.installmentPlans]: installments,
     [COLLECTIONS.payments]: payments,
@@ -29,6 +30,7 @@ export function fromFirestoreCollections(collections = {}) {
   const { id: _profileId, ...settings } = profile;
   return removeTemporarySlipData({
     entries: collections[COLLECTIONS.expenses] || [],
+    incomes: collections[COLLECTIONS.incomes] || [],
     templates: [
       ...(collections[COLLECTIONS.recurringTemplates] || []).map(item => ({ ...item, type: "recurring" })),
       ...(collections[COLLECTIONS.installmentPlans] || []).map(item => ({ ...item, type: "installment" }))
