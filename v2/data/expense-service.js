@@ -44,6 +44,19 @@ export function addExpense(data, input, createId = () => crypto.randomUUID()) {
   return { ...data, entries: [...(data.entries || []), entry] };
 }
 
+
+export function addIncome(data, input, createId = () => crypto.randomUUID()) {
+  const income = {
+    id: requireId(createId),
+    title: String(input?.title || "รายรับ").trim() || "รายรับ",
+    amount: requireAmount(input?.amount),
+    dueDate: requireDate(input?.dueDate),
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  return { ...data, incomes: [...(data.incomes || []), income] };
+}
+
 export function addRecurringTemplate(data, input, createId = () => crypto.randomUUID()) {
   const rawDuration = input?.durationMonths;
   const durationMonths = rawDuration === "" || rawDuration === null || rawDuration === undefined ? 0 : Number(rawDuration);
